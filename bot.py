@@ -235,6 +235,141 @@ PERSONALITIES = {
     ),
 }
 
+# ---------------------------------------------------------------- exploring
+EXPLORE_HOURS = 2              # how long an adventure lasts
+MAX_EXPLORING = 2              # how many hatchlings can be out exploring at the same time
+EXPLORE_MIN_ENERGY = 30        # hatchlings need this much energy (and food) to go
+EXPLORE_MIN_FULLNESS = 25
+RARE_FIND_CHANCE = 0.10
+MISHAP_CHANCE = 0.20
+
+EXPLORE_PLACES = {
+    "river": dict(
+        label="the river shallows", emoji="🌊", skill="swimming",
+        finds=["a smooth river stone with a hole right through it", "a bright blue kingfisher feather",
+               "a snail shell that whistles when you blow into it", "a piece of driftwood shaped like a fish",
+               "a perfectly round white pebble", "a curly freshwater shell"],
+        rares=["a shimmering pearl from a river clam", "a very old Imperial coin, green with age"],
+        mishap="fell in the river. Twice. Came back soaked from snout to tail and absolutely thrilled about it.",
+        flavor={
+            "bold": "{n} tried to fight a fish. Then a bigger fish. Then, briefly, the river itself.",
+            "wanderer": "{n} followed the river around three bends before {m} finally caught up.",
+            "greedy": "{n} tried to eat every fish in the shallows. {m} counted at least four successes.",
+            "dreamer": "{n} sat at the water's edge watching the light dance, and named every single ripple.",
+        }),
+    "ruins": dict(
+        label="the old Xanmeer ruins", emoji="🏛️", skill="climbing",
+        finds=["a chipped little carving of an Argonian face", "a bead of old blue glass",
+               "a flat stone carved with a spiral", "a moss-covered clay tile",
+               "a tiny stone frog that fits in one claw", "a stub of an ancient candle"],
+        rares=["a small jade figurine of a tree", "a carved stone covered in old Jel glyphs nobody can read"],
+        mishap="got stuck in a crack between two old stones and had to be pulled out by the tail. No harm done, just a lot of dignity lost.",
+        flavor={
+            "bold": "{n} roared into every dark doorway to scare out any monsters. None came out. {They} takes full credit.",
+            "wanderer": "{n} squeezed into every crack and scaled every crumbling wall in the whole ruin.",
+            "greedy": "{n} spent most of the trip checking under the old stones for snacks, and found a few.",
+            "dreamer": "{n} traced the old carvings with one tiny claw, whispering to them as if they could hear.",
+        }),
+    "reeds": dict(
+        label="the tall reeds", emoji="🌾", skill="hunting",
+        finds=["a dragonfly wing that shines like glass", "an empty bird's egg (already hatched!)",
+               "a reed whistle that only plays one note", "a long grey heron feather",
+               "a woven bird's nest bigger than {their} own head", "a fuzzy cattail"],
+        rares=["a wamasu scale that crackles faintly when touched", "a hunter's lost arrow with beautiful fletching"],
+        mishap="got completely lost in the reeds for a while and popped out somewhere totally unexpected, very pleased with {them}self.",
+        flavor={
+            "bold": "{n} stalked through the reeds on tiny silent claws, pouncing on anything that moved.",
+            "wanderer": "{n} vanished into the reeds for an hour and came back from a completely different direction.",
+            "greedy": "{n} munched on reed shoots the whole way there and back, and burped proudly at the end.",
+            "dreamer": "{n} listened to the wind moving through the reeds for a long, long time, swaying along with it.",
+        }),
+    "grove": dict(
+        label="the Hist grove", emoji="🌳", skill="jel",
+        finds=["a drop of hardened Hist sap, still warm to the touch", "a perfect fallen Hist leaf",
+               "a seed pod that rattles when shaken", "a pebble that seems to hum",
+               "a curl of soft bark", "a glowing bit of moss"],
+        rares=["a tiny Hist sapling in a clump of earth", "a piece of amber with a firefly sealed inside"],
+        mishap="curled up among the roots and fell asleep, and dreamed the whole time. {They} woke up smiling and won't say what about.",
+        flavor={
+            "bold": "{n} stood guard at the Hist's roots the whole time, glaring at every passing beetle.",
+            "wanderer": "{n} climbed higher into the Hist's branches than anyone has ever seen a hatchling climb.",
+            "greedy": "{n} licked a bit of Hist sap, made a very surprised face, then licked it again.",
+            "dreamer": "{n} pressed {their} cheek against the Hist's bark and hummed back at it.",
+        }),
+}
+GROVE_HIST_CHANCE = 0.20
+
+
+# ---------------------------------------------------------------- greetings
+# /greet builds a hello from: your bond level + their personality, one memory from your
+# history together, and how they're feeling right now. {m} = you, {n} = the hatchling.
+GREET_OPENERS = {
+    "new": {
+        "any": ["{n} peers at {m} from a safe distance, head tilted to one side.",
+                "{n} sniffs the air in {m}'s direction, curious but careful."],
+        "bold": ["{n} puffs up and hisses at {m}, very bravely. Then peeks to see if it worked."],
+        "wanderer": ["{n} circles {m} twice, inspecting {m} from every possible angle."],
+        "greedy": ["{n} checks {m}'s claws for food. Finding none, {they} looks politely disappointed."],
+        "dreamer": ["{n} hides behind a basket and peeks out at {m} with one big eye."],
+    },
+    "Familiar Face": {
+        "any": ["{n} chirps a little hello at {m}.",
+                "{n} recognizes {m} and gives a small, happy tail-wag."],
+        "bold": ["{n} headbutts {m}'s shin. That's a greeting, apparently."],
+        "wanderer": ["{n} pops out from somewhere completely unexpected to say hi to {m}."],
+        "greedy": ["{n} chirps hello to {m}, then hopefully sniffs {m}'s pockets."],
+        "dreamer": ["{n} gives {m} a tiny, shy wave from behind the reeds."],
+    },
+    "Trusted Scale": {
+        "any": ["{n} scampers over and bumps {their} head against {m}'s leg.",
+                "{n} squeaks happily and climbs right into {m}'s lap."],
+        "bold": ["{n} drags {m} over to show off the stick {they} has been 'fighting' all morning."],
+        "wanderer": ["{n} tugs on {m}'s claw, clearly wanting to show {m} something just over there."],
+        "greedy": ["{n} offers {m} a slightly chewed grub as a welcome gift."],
+        "dreamer": ["{n} quietly sits down right next to {m}, leaning in just a little."],
+    },
+    "Root-Friend": {
+        "any": ["{n} spots {m} from across camp and comes running, tail going a mile a minute.",
+                "{n} launches {them}self at {m} with a delighted squeal."],
+        "bold": ["{n} declares {m} {their} official battle partner and demands a wrestling match."],
+        "wanderer": ["{n} has saved {m} a spot in {their} secret hollow log, and wants to show {m} right now."],
+        "greedy": ["{n} saved {m} the best bite of {their} breakfast. Mostly. There's a nibble missing."],
+        "dreamer": ["{n} hums the little tune {they} made up, the one that's just for {m}."],
+    },
+    "Heart-Kin": {
+        "any": ["{n} lights up the moment {m} arrives and presses {their} forehead to {m}'s.",
+                "{n} wraps {their} whole tiny self around {m}'s arm and refuses to let go."],
+        "bold": ["{n} plants {them}self in front of {m} and glares at the whole world, standing guard."],
+        "wanderer": ["{n} toddles off, looks back to make sure {m} is following, and only then keeps going."],
+        "greedy": ["{n} shares {their} whole snack with {m} without even being asked. This is true love."],
+        "dreamer": ["{n} takes {m}'s claw and leads {m} to the Hist, to sit together in the quiet."],
+    },
+}
+GREET_FAVORITES = {   # used when you've done one thing with them a lot
+    "feed": "{They} checks {m}'s claws for {food}, since {m} is the one who always brings some.",
+    "play": "{They} is already bouncing, waiting for {m} to start {game} like always.",
+    "teach": "{They} proudly shows {m} {their} {skill}, all the things {m} has been teaching {them}.",
+    "cuddle": "{They} holds up {their} tiny arms. {m} knows exactly what that means.",
+    "nap": "{They} gives a big pointed yawn. {m} is, after all, the official tucker-inner.",
+    "explore": "{They} keeps tugging toward the edge of camp, ready for another adventure with {m}.",
+}
+GREET_ABSENT = {      # when you haven't visited in a while
+    "low": "{They} blinks at {m}, like {they} isn't quite sure {they} remembers {m}.",
+    "mid": "{They} gasps and runs to {m}, like it's been forever. (It has been {days} days.)",
+    "high": "{They} chitters at {m} for being gone {days} whole days, then forgives {m} completely.",
+    "heart": "Word around camp is that {they} waited by the edge of the village for {m} every evening.",
+}
+GREET_SOON = "{They} gives {m} a look that says 'oh, you're back already? Good.'"
+GREET_TREASURE = "{They} digs out {item} and shows it to {m}, the treasure {they} and {m} found together at {place}."
+GREET_TOP = "Out of everyone in the tribe, nobody makes {them} light up quite like {m} does."
+GREET_EGG = "{They} sniffs {m} carefully, and seems to remember {m}'s warmth from before {they} even hatched."
+GREET_MOOD = {
+    "fullness": "Then {their} tummy growls loudly. Very loudly. Directly at {m}.",
+    "energy": "Halfway through, {they} yawns so big {they} nearly falls over.",
+    "joy": "{They} seems a little lonely today, and stays close to {m} for a long while.",
+}
+
+
 # Random moments any hatchling can have, whatever their personality
 GENERIC_IDLE = [
     "{n} discovered {their} own tail and chased it in circles until {they} fell over.",
@@ -392,6 +527,11 @@ def init_db():
         user_id INTEGER, key TEXT, action TEXT, ts REAL,
         PRIMARY KEY(user_id, key, action));
     CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE IF NOT EXISTS interactions(
+        user_id INTEGER, key TEXT, action TEXT, count INTEGER DEFAULT 0, last_at REAL,
+        PRIMARY KEY(user_id, key, action));
+    CREATE TABLE IF NOT EXISTS treasures(
+        key TEXT, item TEXT, finder TEXT, place TEXT, rare INTEGER DEFAULT 0, found_at REAL);
     CREATE TABLE IF NOT EXISTS egg_warmth(
         user_id INTEGER, key TEXT, count INTEGER DEFAULT 0,
         PRIMARY KEY(user_id, key));
@@ -401,7 +541,9 @@ def init_db():
     for col, kind in [("sex", "TEXT"), ("parents", "TEXT"), ("unnamed", "TEXT"),
                       ("personality", "TEXT"), ("hatch_at", "REAL DEFAULT 0"),
                       ("laid_at", "REAL"), ("surprise", "INTEGER DEFAULT 0"),
-                      ("warmth", "INTEGER DEFAULT 0"), ("egg_stage", "INTEGER DEFAULT 0")]:
+                      ("warmth", "INTEGER DEFAULT 0"), ("egg_stage", "INTEGER DEFAULT 0"),
+                      ("explorer_id", "INTEGER DEFAULT 0"), ("explorer_name", "TEXT"),
+                      ("explore_place", "TEXT"), ("explore_until", "REAL DEFAULT 0")]:
         if col not in have:
             db.execute(f"ALTER TABLE hatchlings ADD COLUMN {col} {kind}")
     now = time.time()
@@ -557,8 +699,13 @@ def cooldown_left(user_id, key, action):
 
 
 def set_cooldown(user_id, key, action):
+    now = time.time()
     db.execute("INSERT OR REPLACE INTO cooldowns(user_id, key, action, ts) VALUES (?, ?, ?, ?)",
-               (user_id, key, action, time.time()))
+               (user_id, key, action, now))
+    # remember what each member does with each hatchling (used by /greet)
+    db.execute("INSERT INTO interactions(user_id, key, action, count, last_at) VALUES (?, ?, ?, 1, ?) "
+               "ON CONFLICT(user_id, key, action) DO UPDATE SET count = count + 1, last_at = ?",
+               (user_id, key, action, now, now))
     db.commit()
 
 
@@ -576,7 +723,15 @@ def is_asleep(row):
     return row["asleep_until"] > time.time()
 
 
+def is_away(row):
+    return bool(row["explore_until"]) and row["explore_until"] > 0
+
+
 def mood(row):
+    if is_away(row):
+        place = EXPLORE_PLACES[row["explore_place"]]
+        return (f"{place['emoji']} Out exploring {place['label']} with {row['explorer_name']} "
+                f"(back {countdown(row['explore_until'])})")
     if is_asleep(row):
         return "💤 Fast asleep"
     low_field, low = min(((f, row[f]) for f in STAT_FIELDS), key=lambda x: x[1])
@@ -667,6 +822,12 @@ async def precheck(inter, value, action, need_awake=True):
         await inter.response.send_message(
             f"🥚 {name_of(row)} is still an egg! It hatches {countdown(row['hatch_at'])}. "
             f"Until then you can keep it cozy with `/warmegg`.", ephemeral=True)
+        return None
+    if is_away(row):
+        place = EXPLORE_PLACES[row["explore_place"]]
+        await inter.response.send_message(
+            f"{place['emoji']} {name_of(row)} is out exploring {place['label']} with {row['explorer_name']}! "
+            f"Back {countdown(row['explore_until'])}.", ephemeral=True)
         return None
     left = cooldown_left(inter.user.id, key, action)
     if left:
@@ -920,13 +1081,199 @@ async def nurseryhelp(inter: discord.Interaction):
         "`/nursery` – check on all the hatchlings and eggs\n"
         "`/hatchling` – full details on one\n"
         "`/feed` · `/play` · `/nap` · `/teach` · `/cuddle` – care for them\n"
+        "`/greet` – say hello (they'll react based on your history together)\n"
         "`/mybonds` – your bond level with each\n"
         "`/caretakers` – who's cared for one the most\n"
-        "`/warmegg` – keep a new egg cozy until it hatches\n\n"
+        "`/warmegg` – keep a new egg cozy until it hatches\n"
+        "`/explore` – take a hatchling on a 2-hour adventure\n"
+        "`/treasures` – see everything a hatchling has found\n\n"
         "Their hunger, energy and joy drop over time, so check in often! Each one has favorite foods, "
         "games and skills. Find them for bonus bond. The more the tribe cares for them, the faster "
         "they grow, and what you teach them shapes who they become. As your bond with a hatchling grows "
         "(Familiar Face → Trusted Scale → Root-Friend → Heart-Kin), something special happens between you two.", ephemeral=True)
+
+
+# ---------------------------------------------------------------- greetings
+def build_greeting(row, user):
+    key, uid, m = row["key"], user.id, user.display_name
+    p = persona(row)
+    pers = row["personality"]
+    bond = bond_of(uid, key)
+    lvl = bond_level(bond)
+    tier = lvl[1] if lvl else "new"
+    pool = GREET_OPENERS[tier]
+    parts = [random.choice(pool["any"] + pool.get(pers, []) * 2)]
+
+    history = db.execute("SELECT action, count, last_at FROM interactions WHERE user_id=? AND key=?",
+                         (uid, key)).fetchall()
+    last = max((h["last_at"] for h in history), default=None)
+    memories = []
+    if last is not None:
+        days = int((time.time() - last) // 86400)
+        if days >= 3:
+            band = ("low" if not lvl else "heart" if tier == "Heart-Kin"
+                    else "high" if tier in ("Trusted Scale", "Root-Friend") else "mid")
+            memories.append(GREET_ABSENT[band].replace("{days}", str(days)))
+        elif time.time() - last < 3600:
+            memories.append(GREET_SOON)
+    acts = [h for h in history if h["action"] in GREET_FAVORITES and h["count"] >= 3]
+    if acts:
+        fav = max(acts, key=lambda h: h["count"])["action"]
+        best_skill = max(SKILLS, key=lambda s: row[s])
+        memories.append(GREET_FAVORITES[fav]
+                        .replace("{food}", FOODS[p["food"]].lower())
+                        .replace("{game}", GAMES[p["game"]][0].lower())
+                        .replace("{skill}", SKILLS[best_skill].lower()))
+    found = db.execute("SELECT item, place FROM treasures WHERE key=? AND finder=? ORDER BY RANDOM() LIMIT 1",
+                       (key, m)).fetchone()
+    if found:
+        place = EXPLORE_PLACES.get(found["place"], {}).get("label", "somewhere")
+        memories.append(GREET_TREASURE.replace("{item}", found["item"]).replace("{place}", place))
+    top = db.execute("SELECT user_id FROM bonds WHERE key=? ORDER BY points DESC LIMIT 1", (key,)).fetchone()
+    if top and top["user_id"] == uid and bond >= 25:
+        memories.append(GREET_TOP)
+    warmed = db.execute("SELECT count FROM egg_warmth WHERE user_id=? AND key=?", (uid, key)).fetchone()
+    if warmed:
+        memories.append(GREET_EGG)
+    if memories:
+        parts.append(random.choice(memories))
+
+    low_field, low = min(((f, row[f]) for f in STAT_FIELDS), key=lambda x: x[1])
+    if low < 35:
+        parts.append(GREET_MOOD[low_field])
+    return " ".join(fmt(x, row, m) for x in parts)
+
+
+@tree.command(name="greet", description="Say hello to a hatchling (they'll remember you!)")
+@app_commands.describe(hatchling="Who to say hello to")
+@app_commands.autocomplete(hatchling=hatchling_autocomplete)
+async def greet(inter: discord.Interaction, hatchling: str):
+    row = await precheck(inter, hatchling, "greet", need_awake=False)
+    if not row:
+        return
+    m = inter.user.display_name
+    if is_asleep(row):
+        set_cooldown(inter.user.id, row["key"], "greet")
+        return await inter.response.send_message(
+            fmt("👋 {m} whispers hello to sleeping {n}. {They} smiles in {their} sleep and curls up a little tighter.",
+                row, m))
+    text = build_greeting(row, inter.user)
+    set_cooldown(inter.user.id, row["key"], "greet")
+    adjust(row["key"], joy=4)
+    bonded = add_bond(inter.user, row["key"], 1)
+    lvl = bond_level(bond_of(inter.user.id, row["key"]))
+    tag = f"\n*{lvl[2]} {lvl[1]}*" if lvl else ""
+    await inter.response.send_message(f"👋 {text}{tag}{bonded}")
+
+
+# ---------------------------------------------------------------- exploring
+class _Explorer:
+    """Stands in for a Discord member when an adventure ends (for bond milestones)."""
+    def __init__(self, uid, name):
+        self.id, self.display_name = uid, name
+
+
+def explorations_due():
+    """Bring home every hatchling whose adventure is over. Returns the stories."""
+    now = time.time()
+    msgs = []
+    for row in db.execute("SELECT * FROM hatchlings WHERE explore_until > 0 AND explore_until <= ?",
+                          (now,)).fetchall():
+        key = row["key"]
+        place = EXPLORE_PLACES.get(row["explore_place"], EXPLORE_PLACES["river"])
+        explorer = _Explorer(row["explorer_id"], row["explorer_name"] or "someone")
+        db.execute("UPDATE hatchlings SET explore_until=0, explorer_id=0, last_tick=? WHERE key=?", (now, key))
+        db.commit()
+        row = raw(key)
+        m = explorer.display_name
+        lines = [f"{place['emoji']} <@{explorer.id}> **{name_of(row)}** is back from {place['label']}!",
+                 fmt(place["flavor"].get(row["personality"], "{n} had a wonderful time."), row, m)]
+        roll = random.random()
+        if roll < MISHAP_CHANCE:
+            lines.append(fmt("Along the way, {n} " + place["mishap"], row, m))
+            lines.append("🎒 No treasure this time, but what a story!")
+        else:
+            rare = roll > 1 - RARE_FIND_CHANCE
+            item = fmt(random.choice(place["rares"] if rare else place["finds"]), row, m)
+            db.execute("INSERT INTO treasures(key, item, finder, place, rare, found_at) VALUES (?, ?, ?, ?, ?, ?)",
+                       (key, item, m, row["explore_place"], int(rare), now))
+            db.commit()
+            lines.append(("✨ **A rare find!** " if rare else "🎒 ") + f"Brought home: **{item}**.")
+        gained = random.randint(2, 4)
+        skill = place["skill"]
+        adjust(key, energy=-20, fullness=-15, joy=15, **{skill: gained})
+        lines.append(f"(+{gained} {SKILLS[skill]})")
+        if row["explore_place"] == "grove" and random.random() < GROVE_HIST_CHANCE:
+            adjust(key, hist=1, joy=10)
+            lines.append(fmt("🌳 And for a moment, while {n} sat among the roots, the Hist's sap glowed. "
+                             "{They} has been touched by the Hist.", row))
+        bonded = add_bond(explorer, key, 4)
+        grew = add_care(key, 4, m)
+        msgs.append("\n".join(lines) + grew + bonded)
+    return msgs
+
+
+@tree.command(name="explore", description="Take a hatchling on a little adventure")
+@app_commands.describe(hatchling="Who's coming with you", place="Where to go")
+@app_commands.autocomplete(hatchling=hatchling_autocomplete)
+@app_commands.choices(place=[app_commands.Choice(name=f"{v['emoji']} {v['label'].capitalize()}", value=k)
+                             for k, v in EXPLORE_PLACES.items()])
+async def explore(inter: discord.Interaction, hatchling: str, place: app_commands.Choice[str]):
+    row = await precheck(inter, hatchling, "explore")
+    if not row:
+        return
+    busy = db.execute("SELECT * FROM hatchlings WHERE explorer_id=? AND explore_until > 0",
+                      (inter.user.id,)).fetchone()
+    if busy:
+        return await inter.response.send_message(
+            f"You're already out exploring with {name_of(busy)}! You'll be back {countdown(busy['explore_until'])}.",
+            ephemeral=True)
+    out = db.execute("SELECT * FROM hatchlings WHERE explore_until > 0 ORDER BY explore_until").fetchall()
+    if len(out) >= MAX_EXPLORING:
+        who = ", ".join(f"{name_of(r)} (back {countdown(r['explore_until'])})" for r in out)
+        return await inter.response.send_message(
+            f"🧭 The Elders only let {MAX_EXPLORING} hatchlings out of camp at a time, and the spots are taken: "
+            f"{who}. Try again when one is back!", ephemeral=True)
+    if row["fullness"] < EXPLORE_MIN_FULLNESS:
+        return await inter.response.send_message(
+            fmt("{n}'s tummy is rumbling too loudly for an adventure. Try a `/feed` first!", row))
+    if row["energy"] < EXPLORE_MIN_ENERGY:
+        return await inter.response.send_message(
+            fmt("{n} yawns and flops over. Too sleepy for an adventure right now. Maybe a `/nap` first?", row))
+    spot = EXPLORE_PLACES[place.value]
+    back = time.time() + EXPLORE_HOURS * 3600
+    db.execute("UPDATE hatchlings SET explorer_id=?, explorer_name=?, explore_place=?, explore_until=? WHERE key=?",
+               (inter.user.id, inter.user.display_name, place.value, back, row["key"]))
+    db.commit()
+    set_cooldown(inter.user.id, row["key"], "explore")
+    await inter.response.send_message(
+        fmt(f"{spot['emoji']} {{m}} takes {{n}} by the claw and heads off to {spot['label']}. "
+            f"{{They}} is wiggling with excitement!\n⏳ Back {countdown(back)}.", row, inter.user.display_name))
+
+
+@tree.command(name="treasures", description="See everything a hatchling has found on adventures")
+@app_commands.describe(hatchling="Whose treasures")
+@app_commands.autocomplete(hatchling=hatchling_autocomplete)
+async def treasures(inter: discord.Interaction, hatchling: str):
+    key = resolve(hatchling)
+    if not key:
+        return await inter.response.send_message("I couldn't find that hatchling.", ephemeral=True)
+    row = raw(key)
+    items = db.execute("SELECT * FROM treasures WHERE key=? ORDER BY found_at DESC", (key,)).fetchall()
+    if not items:
+        return await inter.response.send_message(
+            fmt("{n} hasn't found any treasures yet. Take {them} on an adventure with `/explore`!", row))
+    e = discord.Embed(title=f"🎒 {name_of(row)}'s treasures", color=0xC8B27A,
+                      description=f"{len(items)} treasure{'s' if len(items) != 1 else ''} found so far, "
+                                  f"{sum(i['rare'] for i in items)} of them rare.")
+    shown = items[:20]
+    e.add_field(name="Collection", inline=False, value="\n".join(
+        ("✨ " if i["rare"] else "• ") + f"{i['item'][0].upper() + i['item'][1:]} "
+        f"*({EXPLORE_PLACES.get(i['place'], {}).get('label', 'somewhere')}, with {i['finder']})*"
+        for i in shown)[:1024])
+    if len(items) > len(shown):
+        e.set_footer(text=f"…and {len(items) - len(shown)} older treasures")
+    await inter.response.send_message(embed=e)
 
 
 # ---------------------------------------------------------------- eggs
@@ -1034,7 +1381,7 @@ def hatch_due():
 
 
 async def announce_hatches():
-    msgs = egg_moments_due() + hatch_due()
+    msgs = egg_moments_due() + hatch_due() + explorations_due()
     if not msgs:
         return
     channel_id = get_setting("channel_id")
@@ -1158,7 +1505,7 @@ async def nursery_life():
         if is_egg(h):
             continue
         row = tick(h["key"])
-        if channel is None:
+        if channel is None or is_away(row):
             continue
         low_field, low = min(((f, row[f]) for f in STAT_FIELDS), key=lambda x: x[1])
         if low < 20 and low_field != "energy" and not is_asleep(row) and now - row["last_notice"] > NOTICE_COOLDOWN:
@@ -1183,7 +1530,7 @@ async def nursery_life():
             await channel.send(fmt(line, row))
     # sometimes two hatchlings get up to something together
     if channel is not None and random.random() < PAIR_EVENT_CHANCE:
-        awake = [r for r in all_rows() if not is_egg(r) and not is_asleep(r)]
+        awake = [r for r in all_rows() if not is_egg(r) and not is_asleep(r) and not is_away(r)]
         if len(awake) >= 2:
             a, b = random.sample(awake, 2)
             line = pick_fresh(PAIR_EVENTS)
