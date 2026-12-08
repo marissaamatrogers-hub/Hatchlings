@@ -370,6 +370,61 @@ GREET_MOOD = {
 }
 
 
+# ---------------------------------------------------------------- parents
+# When a hatchling's Mama or Papa (linked with /setparent) uses a command, they react differently.
+# {p} = "Mama" or "Papa", {m} = the parent's Discord name, {n} = the hatchling.
+PARENT_LINES = {
+    "feed": [
+        "🍖 {n} spots {m} coming with food and squeals \"{p}!\" before the bowl even touches the ground.",
+        "🍖 {m} feeds {n} one bite at a time. {They} eats every last bit, because {p} brought it.",
+        "🍖 {n} climbs right into {m}'s lap to eat, the way only {p}'s little one gets to.",
+    ],
+    "play": [
+        "🎲 {n} plays with {p} and laughs so hard {they} gets the hiccups. Nobody plays like {p}.",
+        "🎲 \"{p}, watch!\" {n} shows {m} {their} very best move, then checks {m}'s face to make sure {p} saw.",
+        "🎲 {m} lets {n} win. {n} knows. {n} doesn't care. {They} beat {p}!",
+    ],
+    "nap": [
+        "💤 {m} tucks {n} in and hums the old family lullaby. {They} mumbles \"{p}...\" and is asleep before the second verse.",
+        "💤 {n} refuses to sleep unless {p} stays. {m} stays. {They} is asleep in seconds, holding {m}'s claw.",
+        "💤 {n} curls up on {m}'s chest, rising and falling with {p}'s breathing, and drifts right off.",
+    ],
+    "teach": [
+        "📜 {n} watches {p} very, very carefully and copies everything {m} does. Like {p}, like hatchling.",
+        "📜 {n} gets it wrong, looks up at {m}, tries again, and gets it right. \"{p}! {p}! I did it!\"",
+        "📜 {m} shows {n} the same way {m} was once shown. {n} soaks up every word {p} says.",
+    ],
+    "cuddle": [
+        "🤍 {n} runs to {m} with {their} arms up: \"{p}!\" {m} scoops {them} up and {they} melts right in.",
+        "🤍 {n} tucks {their} head under {m}'s chin, right where {they} fits best. Home.",
+        "🤍 {n} wraps {their} tail all the way around {p}'s arm and refuses to be put down. Ever.",
+    ],
+    "cuddle_asleep": [
+        "🤍 {m} curls up beside sleeping {n}. Even asleep, {they} reaches out and finds {p}'s claw.",
+    ],
+    "warm": [
+        "🥚 {m} holds {n} close. Inside, something settles, as if it already knows {p}'s heartbeat.",
+        "🥚 {m} whispers to {n} that {p} is right here. The egg gives the tiniest wobble.",
+        "🥚 {m} curls up around {n} for the whole evening, the way only {p} can.",
+    ],
+    "explore": [
+        "{n} holds {p}'s claw tight and marches off with {m} to {place}, chattering the whole way.",
+        "{n} rides on {p}'s shoulders all the way to {place}, pointing at absolutely everything.",
+    ],
+    "explore_back": [
+        "💞 {They} held {p}'s claw the whole way home.",
+        "💞 {They} fell asleep on {p}'s back on the walk home, still clutching the treasure.",
+    ],
+}
+PARENT_GREET = {
+    "any": ["👋 {n} spots {m} and comes running as fast as {their} little legs will go: \"{p}! {p}! {p}!\""],
+    "bold": ["👋 {n} charges at {m} with a battle squeal, crashes into {p}'s legs and declares {p} defeated. Then hugs {p}'s leg."],
+    "wanderer": ["👋 {n} pops out of nowhere and grabs {m}'s claw: \"{p}, come see! Come see!\""],
+    "greedy": ["👋 {n} runs to {p} and, for once, doesn't even check for snacks first. (Then {they} checks.)"],
+    "dreamer": ["👋 {n}, who hides from almost everyone, runs straight out from behind the basket and into {p}'s arms."],
+}
+
+
 # Random moments any hatchling can have, whatever their personality
 GENERIC_IDLE = [
     "{n} discovered {their} own tail and chased it in circles until {they} fell over.",
@@ -527,6 +582,8 @@ def init_db():
         user_id INTEGER, key TEXT, action TEXT, ts REAL,
         PRIMARY KEY(user_id, key, action));
     CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE IF NOT EXISTS parents(
+        key TEXT, user_id INTEGER, role TEXT, PRIMARY KEY(key, user_id));
     CREATE TABLE IF NOT EXISTS interactions(
         user_id INTEGER, key TEXT, action TEXT, count INTEGER DEFAULT 0, last_at REAL,
         PRIMARY KEY(user_id, key, action));
@@ -590,11 +647,27 @@ def name_of(row):
     return row["name"] or info(row)["unnamed"]
 
 
-def fmt(text, row, member=None):
+def fmt(text, row, member=None, parent=None):
     p = PRONOUNS["egg" if is_egg(row) else info(row)["sex"]]
     caps = {k.capitalize(): v.capitalize() for k, v in p.items()}
     m = f"**{member}**" if member else "someone"
-    return text.format(n=f"**{name_of(row)}**", m=m, **p, **caps)
+    return text.format(n=f"**{name_of(row)}**", m=m, p=parent or "", **p, **caps)
+
+
+def parent_role(user_id, key):
+    """Returns 'Mama' or 'Papa' if this member is linked as the hatchling's parent."""
+    r = db.execute("SELECT role FROM parents WHERE key=? AND user_id=?", (key, user_id)).fetchone()
+    return r["role"] if r else None
+
+
+def parent_line(kind, row, user, **extra):
+    p = parent_role(user.id, row["key"])
+    if not p:
+        return None
+    text = random.choice(PARENT_LINES[kind])
+    for k, v in extra.items():
+        text = text.replace("{" + k + "}", v)
+    return fmt(text, row, user.display_name, p)
 
 
 def tick(key):
@@ -762,7 +835,9 @@ def status_embed(row, viewer_id=None):
     i = info(row)
     e = discord.Embed(title=f"🥚 {name_of(row)}", description=f"*{fmt(p['desc'], row)}*",
                       color=0x3A7D44)
-    e.add_field(name="Parents", value=i["parents"], inline=False)
+    fam = db.execute("SELECT user_id, role FROM parents WHERE key=? ORDER BY role", (row["key"],)).fetchall()
+    linked = "\n" + "  ".join(f"{f['role']}: <@{f['user_id']}>" for f in fam) if fam else ""
+    e.add_field(name="Parents", value=i["parents"] + linked, inline=False)
     e.add_field(name="Stage", value=stage_of(row["care"]), inline=True)
     e.add_field(name="Personality", value=p["label"], inline=True)
     e.add_field(name="Mood", value=mood(row), inline=False)
@@ -863,7 +938,8 @@ async def feed(inter: discord.Interaction, hatchling: str, food: app_commands.Ch
     set_cooldown(inter.user.id, key, "feed")
     grew = add_care(key, 2, inter.user.display_name)
     line = p["food_line"] if liked else random.choice(GENERIC_FOOD_LINES)
-    msg = f"🍖 {inter.user.display_name} offers {food.name.lower()}.\n{fmt(line, row)}"
+    msg = (parent_line("feed", row, inter.user) or
+           f"🍖 {inter.user.display_name} offers {food.name.lower()}.\n{fmt(line, row)}")
     if liked:
         msg += "\n*(That's a favorite!)*"
     await inter.response.send_message(msg + grew + bonded)
@@ -889,7 +965,8 @@ async def play(inter: discord.Interaction, hatchling: str, game: app_commands.Ch
     set_cooldown(inter.user.id, key, "play")
     grew = add_care(key, 2, inter.user.display_name)
     line = p["game_line"] if liked else "{n} chirps and plays along happily."
-    msg = f"🎲 {inter.user.display_name} starts a game: {label.lower()}.\n{fmt(line, row)}"
+    msg = (parent_line("play", row, inter.user) or
+           f"🎲 {inter.user.display_name} starts a game: {label.lower()}.\n{fmt(line, row)}")
     if liked:
         msg += "\n*(That's a favorite!)*"
     await inter.response.send_message(msg + grew + bonded)
@@ -911,9 +988,10 @@ async def nap(inter: discord.Interaction, hatchling: str):
     bonded = add_bond(inter.user, key, 1)
     set_cooldown(inter.user.id, key, "nap")
     grew = add_care(key, 1, inter.user.display_name)
-    await inter.response.send_message(
-        fmt("💤 {m} tucks {n} into a warm nest of reeds. {They} is asleep before the lullaby ends.",
-            row, inter.user.display_name) + grew + bonded)
+    msg = (parent_line("nap", row, inter.user) or
+           fmt("💤 {m} tucks {n} into a warm nest of reeds. {They} is asleep before the lullaby ends.",
+               row, inter.user.display_name))
+    await inter.response.send_message(msg + grew + bonded)
 
 
 @tree.command(name="teach", description="Teach a hatchling a skill")
@@ -935,9 +1013,9 @@ async def teach(inter: discord.Interaction, hatchling: str, skill: app_commands.
     set_cooldown(inter.user.id, key, "teach")
     grew = add_care(key, 3, inter.user.display_name)
     line = p["skill_line"] if favorite else "{n} tries very hard and gets a little better."
-    await inter.response.send_message(
-        f"📜 {inter.user.display_name} teaches {skill.name.lower()}.\n{fmt(line, row)} "
-        f"(+{gained} {skill.name})" + grew + bonded)
+    msg = (parent_line("teach", row, inter.user) or
+           f"📜 {inter.user.display_name} teaches {skill.name.lower()}.\n{fmt(line, row)}")
+    await inter.response.send_message(f"{msg} (+{gained} {skill.name})" + grew + bonded)
 
 
 @tree.command(name="cuddle", description="Cuddle a hatchling")
@@ -953,9 +1031,10 @@ async def cuddle(inter: discord.Interaction, hatchling: str):
         adjust(key, joy=5)
         bonded = add_bond(inter.user, key, 2)
         return await inter.response.send_message(
-            fmt("🤍 {m} curls up next to sleeping {n}. {They} snuggles closer without waking.", row, me)
+            (parent_line("cuddle_asleep", row, inter.user) or
+             fmt("🤍 {m} curls up next to sleeping {n}. {They} snuggles closer without waking.", row, me))
             + bonded)
-    shy = info(row)["personality"] == "dreamer"
+    shy = info(row)["personality"] == "dreamer" and not parent_role(inter.user.id, key)
     if shy and bond_of(inter.user.id, key) < 6 and random.random() < 0.5:
         bonded = add_bond(inter.user, key, 1)
         return await inter.response.send_message(
@@ -964,9 +1043,9 @@ async def cuddle(inter: discord.Interaction, hatchling: str):
     adjust(key, joy=12)
     bonded = add_bond(inter.user, key, 3)
     grew = add_care(key, 1, me)
-    await inter.response.send_message(
-        fmt("🤍 {m} scoops up {n}, who wraps {their} tail around {m}'s wrist and chirps.", row, me)
-        + grew + bonded)
+    msg = (parent_line("cuddle", row, inter.user) or
+           fmt("🤍 {m} scoops up {n}, who wraps {their} tail around {m}'s wrist and chirps.", row, me))
+    await inter.response.send_message(msg + grew + bonded)
 
 
 # ---------------------------------------------------------------- info commands
@@ -1066,6 +1145,42 @@ async def namehatchling(inter: discord.Interaction, hatchling: str, name: str):
         f"🌳 Before the Hist, the tribe gives {old} a name: **{name}**. May the roots hold {name} close.")
 
 
+@tree.command(name="setparent", description="(Elders) Link a member as a hatchling's Mama or Papa")
+@app_commands.describe(hatchling="Which hatchling (or egg)", member="The parent's Discord account",
+                       role="Mama or Papa")
+@app_commands.autocomplete(hatchling=hatchling_autocomplete)
+@app_commands.choices(role=[app_commands.Choice(name="Mama", value="Mama"),
+                            app_commands.Choice(name="Papa", value="Papa")])
+async def setparent(inter: discord.Interaction, hatchling: str, member: discord.Member,
+                    role: app_commands.Choice[str]):
+    if not is_elder(inter.user):
+        return await inter.response.send_message(f"Only the {ELDER_ROLE}s can do that.", ephemeral=True)
+    key = resolve(hatchling)
+    if not key:
+        return await inter.response.send_message("I couldn't find that hatchling.", ephemeral=True)
+    db.execute("INSERT OR REPLACE INTO parents(key, user_id, role) VALUES (?, ?, ?)", (key, member.id, role.value))
+    db.commit()
+    row = raw(key)
+    await inter.response.send_message(
+        f"💞 {member.mention} is now **{role.value}** to **{name_of(row)}**. "
+        f"From now on, {name_of(row)} will know {role.value} anywhere.",
+        allowed_mentions=discord.AllowedMentions.none())
+
+
+@tree.command(name="removeparent", description="(Elders) Unlink a member as a hatchling's parent")
+@app_commands.describe(hatchling="Which hatchling (or egg)", member="The parent's Discord account")
+@app_commands.autocomplete(hatchling=hatchling_autocomplete)
+async def removeparent(inter: discord.Interaction, hatchling: str, member: discord.Member):
+    if not is_elder(inter.user):
+        return await inter.response.send_message(f"Only the {ELDER_ROLE}s can do that.", ephemeral=True)
+    key = resolve(hatchling)
+    if not key:
+        return await inter.response.send_message("I couldn't find that hatchling.", ephemeral=True)
+    db.execute("DELETE FROM parents WHERE key=? AND user_id=?", (key, member.id))
+    db.commit()
+    await inter.response.send_message(f"Unlinked {member.display_name} from {name_of(raw(key))}.", ephemeral=True)
+
+
 @tree.command(name="nurserychannel", description="(Elders) Set this channel for nursery updates")
 async def nurserychannel(inter: discord.Interaction):
     if not is_elder(inter.user):
@@ -1102,7 +1217,11 @@ def build_greeting(row, user):
     lvl = bond_level(bond)
     tier = lvl[1] if lvl else "new"
     pool = GREET_OPENERS[tier]
-    parts = [random.choice(pool["any"] + pool.get(pers, []) * 2)]
+    parent = parent_role(uid, key)
+    if parent:
+        parts = [random.choice(PARENT_GREET["any"] + PARENT_GREET.get(pers, []) * 2)]
+    else:
+        parts = [random.choice(pool["any"] + pool.get(pers, []) * 2)]
 
     history = db.execute("SELECT action, count, last_at FROM interactions WHERE user_id=? AND key=?",
                          (uid, key)).fetchall()
@@ -1135,13 +1254,13 @@ def build_greeting(row, user):
     warmed = db.execute("SELECT count FROM egg_warmth WHERE user_id=? AND key=?", (uid, key)).fetchone()
     if warmed:
         memories.append(GREET_EGG)
-    if memories:
+    if memories and not (parent and GREET_ABSENT["low"] in memories):
         parts.append(random.choice(memories))
 
     low_field, low = min(((f, row[f]) for f in STAT_FIELDS), key=lambda x: x[1])
     if low < 35:
         parts.append(GREET_MOOD[low_field])
-    return " ".join(fmt(x, row, m) for x in parts)
+    return " ".join(fmt(x, row, m, parent) for x in parts)
 
 
 @tree.command(name="greet", description="Say hello to a hatchling (they'll remember you!)")
@@ -1158,6 +1277,8 @@ async def greet(inter: discord.Interaction, hatchling: str):
             fmt("👋 {m} whispers hello to sleeping {n}. {They} smiles in {their} sleep and curls up a little tighter.",
                 row, m))
     text = build_greeting(row, inter.user)
+    if parent_role(inter.user.id, row["key"]) and text.startswith("👋 "):
+        text = text[2:].lstrip()
     set_cooldown(inter.user.id, row["key"], "greet")
     adjust(row["key"], joy=4)
     bonded = add_bond(inter.user, row["key"], 1)
@@ -1207,6 +1328,9 @@ def explorations_due():
             adjust(key, hist=1, joy=10)
             lines.append(fmt("🌳 And for a moment, while {n} sat among the roots, the Hist's sap glowed. "
                              "{They} has been touched by the Hist.", row))
+        back_line = parent_line("explore_back", row, explorer)
+        if back_line:
+            lines.append(back_line)
         bonded = add_bond(explorer, key, 4)
         grew = add_care(key, 4, m)
         msgs.append("\n".join(lines) + grew + bonded)
@@ -1246,9 +1370,11 @@ async def explore(inter: discord.Interaction, hatchling: str, place: app_command
                (inter.user.id, inter.user.display_name, place.value, back, row["key"]))
     db.commit()
     set_cooldown(inter.user.id, row["key"], "explore")
-    await inter.response.send_message(
-        fmt(f"{spot['emoji']} {{m}} takes {{n}} by the claw and heads off to {spot['label']}. "
-            f"{{They}} is wiggling with excitement!\n⏳ Back {countdown(back)}.", row, inter.user.display_name))
+    pl = parent_line("explore", row, inter.user, place=spot["label"])
+    start = (f"{spot['emoji']} {pl}" if pl else
+             fmt(f"{spot['emoji']} {{m}} takes {{n}} by the claw and heads off to {spot['label']}. "
+                 f"{{They}} is wiggling with excitement!", row, inter.user.display_name))
+    await inter.response.send_message(f"{start}\n⏳ Back {countdown(back)}.")
 
 
 @tree.command(name="treasures", description="See everything a hatchling has found on adventures")
@@ -1375,6 +1501,11 @@ def hatch_due():
             msg += fmt("\n🤍 The first faces {they} sees are the ones who kept {them} warm: ", new) + names + "."
         if head_start >= 20:
             msg += fmt("\n🔥 The tribe warmed this egg so much that {they} came out extra happy and strong!", new)
+        fam = db.execute("SELECT user_id, role FROM parents WHERE key=? ORDER BY role", (key,)).fetchall()
+        if fam:
+            msg += "\n💞 " + " and ".join(f"{f['role']} <@{f['user_id']}>" for f in fam) + \
+                   fmt(" {are} right there to welcome {them} into the world.".replace(
+                       "{are}", "are" if len(fam) > 1 else "is"), new)
         msg += f"\nSay hello to **{name_of(new)}** with `/cuddle`! (Elders can give them a name with `/namehatchling`.)"
         msgs.append(msg)
     return msgs
@@ -1462,7 +1593,8 @@ async def warmegg(inter: discord.Interaction, egg: str):
         db.execute("INSERT INTO bonds(user_id, key, points) VALUES (?, ?, ?) "
                    "ON CONFLICT(user_id, key) DO UPDATE SET points = points + ?", (inter.user.id, key, gain, gain))
         db.commit()
-    line = fmt(random.choice(WARM_LINES[egg_phase(row)]), row, inter.user.display_name)
+    line = (parent_line("warm", row, inter.user) if egg_phase(row) != "final" else None) or \
+        fmt(random.choice(WARM_LINES[egg_phase(row)]), row, inter.user.display_name)
     await inter.response.send_message(
         f"{line}\n⏳ Hatches {countdown(row['hatch_at'])}  •  🔥 The tribe has warmed it "
         f"{row['warmth']} time{'' if row['warmth'] == 1 else 's'}.")
@@ -1479,7 +1611,7 @@ async def cancelegg(inter: discord.Interaction, egg: str):
     if not row or not is_egg(row):
         return await inter.response.send_message("I couldn't find that egg (hatched ones can't be removed).",
                                                  ephemeral=True)
-    for table in ("hatchlings", "bonds", "cooldowns", "egg_warmth"):
+    for table in ("hatchlings", "bonds", "cooldowns", "egg_warmth", "parents"):
         db.execute(f"DELETE FROM {table} WHERE key=?", (key,))
     db.commit()
     await inter.response.send_message(f"Removed {name_of(row)}.", ephemeral=True)
