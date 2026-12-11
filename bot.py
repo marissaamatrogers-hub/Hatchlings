@@ -11,6 +11,8 @@ import os
 import random
 import sqlite3
 import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import discord
 from discord import app_commands
@@ -299,6 +301,25 @@ EXPLORE_PLACES = {
 }
 GROVE_HIST_CHANCE = 0.20
 
+# Festival-only adventure spot. Everything found here is a limited edition, stamped with the year.
+EXPLORE_PLACES["feast"] = dict(
+    label="the Fish Boon feast grounds", emoji="🏮", skill=None,   # None = a random skill each trip
+    festival_only=True, rare_chance=0.15,
+    finds=["a tiny paper lantern painted with fish", "a festival ribbon in bright New Life colors",
+           "a candied marsh-berry on a stick (only slightly licked)", "a little carved fish ornament from the feast tree",
+           "a snow-white shell from the festival altar", "a bell made from a hollow reed that rings like rain",
+           "a festival mask shaped like a smiling mudcrab", "a pinch of glittering lantern dust wrapped in a leaf"],
+    rares=["a golden Fish Boon scale charm, blessed by the Tree-Minders",
+           "a glass lantern that still glows, all on its own",
+           "the lucky wishbone from the great feast fish"],
+    mishap="ate so many festival treats that {they} had to be carried home, sticky, sleepy and completely blissful.",
+    flavor={
+        "bold": "{n} challenged the biggest fish on the feast table to a staring contest, and won.",
+        "wanderer": "{n} explored every single lantern stall and somehow ended up on the musicians' stage.",
+        "greedy": "{n} visited every food stall on the feast grounds. Twice. {They} has no regrets.",
+        "dreamer": "{n} watched the floating lanterns drift over the water, eyes shining, for a very long time.",
+    })
+
 
 # ---------------------------------------------------------------- greetings
 # /greet builds a hello from: your bond level + their personality, one memory from your
@@ -423,6 +444,102 @@ PARENT_GREET = {
     "greedy": ["👋 {n} runs to {p} and, for once, doesn't even check for snacks first. (Then {they} checks.)"],
     "dreamer": ["👋 {n}, who hides from almost everyone, runs straight out from behind the basket and into {p}'s arms."],
 }
+
+
+# ---------------------------------------------------------------- festival
+# The Fish Boon & New Life Festival comes back every year between these dates (Central time).
+FESTIVAL_NAME = "Fish Boon & New Life Festival"
+FESTIVAL_START = (12, 11)      # (month, day)
+FESTIVAL_END = (1, 6)          # last day of the festival
+FESTIVAL_TZ = "America/Chicago"
+FESTIVAL_GIFT_BOND = 3
+
+# Gifts by bond level and personality. {m} = the member, {n} = the hatchling.
+GIFTS = {
+    "new": {
+        "any": ["{n} shyly drops **a smooth festival pebble** at {m}'s feet, then scurries off.",
+                "{n} hands {m} **a single reed, only slightly chewed**. It's the thought that counts."],
+        "bold": ["{n} marches up and presents {m} with **a mudcrab claw {they} 'won in battle'**."],
+        "wanderer": ["{n} gives {m} **a leaf from the far side of camp**, which {they} insists is very rare."],
+        "greedy": ["{n} gives {m} **half a marsh-berry**. The other half has already been eaten."],
+        "dreamer": ["{n} leaves **a tiny flower** on a rock near {m}, then watches from behind a basket to see if {m} likes it."],
+    },
+    "Familiar Face": {
+        "any": ["{n} proudly gives {m} **a lopsided reed bracelet** in festival colors.",
+                "{n} gives {m} **a snail shell polished to a shine** (with spit, mostly)."],
+        "bold": ["{n} presents {m} with **{their} very first lost tooth**, with great ceremony."],
+        "wanderer": ["{n} gives {m} **a scrap of bark with a map scratched on it**, leading to {their} favorite hiding spot."],
+        "greedy": ["{n} gives {m} **a fish cake from the festival feast**, with only one bite missing."],
+        "dreamer": ["{n} slips **a pressed flower** into {m}'s pocket when {m} isn't looking."],
+    },
+    "Trusted Scale": {
+        "any": ["{n} gives {m} **a little wreath of swamp moss and berries** for {m}'s door.",
+                "{n} gives {m} **a wooden fish** {they} 'carved' (mostly chewed) into shape for Fish Boon."],
+        "bold": ["{n} gives {m} **a stick sword**, so {m} can protect the tribe too."],
+        "wanderer": ["{n} gives {m} **the shiniest pebble in {their} whole secret collection**."],
+        "greedy": ["{n} gives {m} **a whole festival fish**, all for {m}. {They} only stares at it a little."],
+        "dreamer": ["{n}'s gift for {m} is **a little song**, hummed very quietly beside {m} at the festival fire."],
+    },
+    "Root-Friend": {
+        "any": ["{n} gives {m} **a woven reed basket**, a little crooked and absolutely perfect.",
+                "{n} gives {m} **a painted shell** with a smudgy picture of the two of them together."],
+        "bold": ["{n} gives {m} **{their} lucky battle stone**, the one {they} never lets anyone else touch."],
+        "wanderer": ["{n}'s gift is **a secret**: {they} leads {m} to a hidden spot by the water and says it's {m}'s now too."],
+        "greedy": ["{n} gives {m} **the last festival sweetroll**. {They} had it the whole time. {They} saved it for {m}."],
+        "dreamer": ["{n} gives {m} **a drop of Hist sap in a tiny shell**, glowing faintly, gathered at dawn just for {m}."],
+    },
+    "Heart-Kin": {
+        "any": ["{n} gives {m} **a necklace of river pebbles** {they} worked on for days, one wobbly knot at a time.",
+                "{n} gives {m} **a bark charm** with {m}'s name scratched into it. Mostly spelled right."],
+        "bold": ["{n} gives {m} **{their} first shed scale**, the most precious thing a little warrior owns."],
+        "wanderer": ["{n} gives {m} **a map of every place {they} has ever explored**, with {m}'s name beside the best one."],
+        "greedy": ["{n} gives {m} **a whole feast**: grubs, berries and a fish {they} gathered all week. {They} didn't eat a single bite of it."],
+        "dreamer": ["{n} gives {m} **a Hist leaf that's still green**, pressed flat. {They} says the tree gave it to {them} for {m}."],
+    },
+}
+# Gifts that come from your history together (used instead of the usual gift about half the time)
+GIFT_FAVORITES = {
+    "feed": "{n} gives {m} **a basket of {food}**, since {m} is always the one bringing {them} some.",
+    "play": "{n} gives {m} **a ball of woven reeds**, for playing {game} together.",
+    "teach": "{n} gives {m} **a bark note in very wobbly Jel** that says 'thank you for teaching me.'",
+    "cuddle": "{n} gives {m} **a cozy moss blanket**, for all the cuddles.",
+    "nap": "{n} gives {m} **a little reed pillow**, so {m} can have a nap too.",
+    "explore": "{n} gives {m} **a walking stick** for the next adventure. It's exactly {m}'s size. (It is not.)",
+}
+GIFT_TREASURE = "{n} wraps **{item}** in a lily pad and gives it to {m}, the treasure {they} and {m} found together. For remembering."
+GIFT_EGG = "{n} gives {m} **a piece of {their} own eggshell**, from the egg {m} kept warm."
+GIFT_PARENT = [
+    "{n} has been hiding something behind {their} back all day. It's **a clay handprint**, with a wobbly 'for {p}' scratched beside it.",
+    "{n} gives {p} **a drawing of the whole family**: {p}, {them}, and one very large fish.",
+    "{n} gives {p} **a garland of festival lilies** {they} wove all by {them}self, for {p} to wear to the feast.",
+]
+
+# Festival moments in the nursery channel while the festival is on
+FESTIVAL_IDLE = [
+    "{n} is helping hang lanterns for the New Life Festival, mostly by getting tangled in the string.",
+    "{n} somehow carried a fish twice {their} size to the Fish Boon feast table. Nobody knows how.",
+    "{n} is wearing a tiny festival wreath and absolutely will not take it off.",
+    "{n} snuck a taste of the festival stew and is now very warm and very happy.",
+    "{n} has been practicing the Fish Boon blessing, but keeps saying 'fish' too many times.",
+    "{n} is tying festive ribbons on everyone's tails. Everyone's. Whether they want one or not.",
+    "{n} found the pile of festival gifts and has been 'guarding' it all morning.",
+    "{n} tried to stay up for the New Life celebration and fell asleep in a pile of festival moss.",
+    "{n} is wrapping a present in a lily pad. It is a rock. {They} is very excited about it.",
+    "{n} hung a tiny dried fish on the Hist as a decoration. The Tree-Minders have decided to allow it.",
+]
+FESTIVAL_PAIRS = [
+    "{a} and {b} are decorating the Hist's lowest roots with glowing moss for the New Life Festival.",
+    "{a} and {b} tried to carry the big Fish Boon fish together and ended up mostly wearing it.",
+    "{a} and {b} are giving each other their festival presents. Both of them made the other a pebble. Both are thrilled.",
+    "{a} and {b} are singing a festival song together. They know different words. They are singing both.",
+]
+FESTIVAL_KICKOFF = (
+    "🎁🐟 **The {name} has begun!** 🐟🎁\n"
+    "Lanterns are up, the feast fish is on the fire, and the hatchlings have been *very* busy and *very* secretive. "
+    "Each of them has made a little present for everyone in the tribe.\n"
+    "Use `/festivalgift` to see what each hatchling made for you, and `/mygifts` to see your collection. "
+    "*For tree and tribe, and a full belly for all!*"
+)
 
 
 # Random moments any hatchling can have, whatever their personality
@@ -584,6 +701,9 @@ def init_db():
     CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
     CREATE TABLE IF NOT EXISTS parents(
         key TEXT, user_id INTEGER, role TEXT, PRIMARY KEY(key, user_id));
+    CREATE TABLE IF NOT EXISTS gifts(
+        user_id INTEGER, key TEXT, festival INTEGER, gift TEXT, given_at REAL,
+        PRIMARY KEY(user_id, key, festival));
     CREATE TABLE IF NOT EXISTS interactions(
         user_id INTEGER, key TEXT, action TEXT, count INTEGER DEFAULT 0, last_at REAL,
         PRIMARY KEY(user_id, key, action));
@@ -594,6 +714,8 @@ def init_db():
         PRIMARY KEY(user_id, key));
     """)
     # Newer columns (added for eggs). Safe to run on an existing nursery.
+    if "edition" not in {r["name"] for r in db.execute("PRAGMA table_info(treasures)")}:
+        db.execute("ALTER TABLE treasures ADD COLUMN edition TEXT")
     have = {r["name"] for r in db.execute("PRAGMA table_info(hatchlings)")}
     for col, kind in [("sex", "TEXT"), ("parents", "TEXT"), ("unnamed", "TEXT"),
                       ("personality", "TEXT"), ("hatch_at", "REAL DEFAULT 0"),
@@ -1067,7 +1189,9 @@ async def hatchling_status(inter: discord.Interaction, hatchling: str):
 async def nursery(inter: discord.Interaction):
     await announce_hatches()
     e = discord.Embed(title="🌿 The Xal-Xeetch Nursery", color=0x3A7D44,
-                      description="*For tree and tribe!* Use `/hatchling` for details on one.")
+                      description="*For tree and tribe!* Use `/hatchling` for details on one." +
+                      (f"\n🎁🐟 **The {FESTIVAL_NAME} is here!** Use `/festivalgift` to open your presents."
+                       if festival_year() is not None else ""))
     rows = all_rows()
     for r in rows:
         if is_egg(r):
@@ -1201,11 +1325,108 @@ async def nurseryhelp(inter: discord.Interaction):
         "`/caretakers` – who's cared for one the most\n"
         "`/warmegg` – keep a new egg cozy until it hatches\n"
         "`/explore` – take a hatchling on a 2-hour adventure\n"
+        "`/festivalgift` · `/mygifts` – festival presents (during the festival)\n"
         "`/treasures` – see everything a hatchling has found\n\n"
         "Their hunger, energy and joy drop over time, so check in often! Each one has favorite foods, "
         "games and skills. Find them for bonus bond. The more the tribe cares for them, the faster "
         "they grow, and what you teach them shapes who they become. As your bond with a hatchling grows "
         "(Familiar Face → Trusted Scale → Root-Friend → Heart-Kin), something special happens between you two.", ephemeral=True)
+
+
+# ---------------------------------------------------------------- festival
+def festival_year(ts=None):
+    """Returns the festival's year (the December it started) if the festival is on now, else None."""
+    now = datetime.fromtimestamp(ts or time.time(), ZoneInfo(FESTIVAL_TZ))
+    md = (now.month, now.day)
+    if FESTIVAL_START <= FESTIVAL_END:
+        return now.year if FESTIVAL_START <= md <= FESTIVAL_END else None
+    if md >= FESTIVAL_START:
+        return now.year
+    if md <= FESTIVAL_END:
+        return now.year - 1
+    return None
+
+
+def build_gift(row, user):
+    key, uid, m = row["key"], user.id, user.display_name
+    p = persona(row)
+    parent = parent_role(uid, key)
+    if parent:
+        return fmt(random.choice(GIFT_PARENT), row, m, parent)
+    lvl = bond_level(bond_of(uid, key))
+    tier = lvl[1] if lvl else "new"
+    pool = GIFTS[tier]
+    options = [random.choice(pool["any"] + pool.get(row["personality"], []) * 2)]
+    history = []
+    acts = db.execute("SELECT action, count FROM interactions WHERE user_id=? AND key=? ORDER BY count DESC",
+                      (uid, key)).fetchall()
+    acts = [a for a in acts if a["action"] in GIFT_FAVORITES and a["count"] >= 3]
+    if acts:
+        history.append(GIFT_FAVORITES[acts[0]["action"]]
+                       .replace("{food}", FOODS[p["food"]].lower())
+                       .replace("{game}", GAMES[p["game"]][0].lower()))
+    found = db.execute("SELECT item FROM treasures WHERE key=? AND finder=? ORDER BY RANDOM() LIMIT 1",
+                       (key, m)).fetchone()
+    if found:
+        history.append(GIFT_TREASURE.replace("{item}", found["item"]))
+    if db.execute("SELECT 1 FROM egg_warmth WHERE user_id=? AND key=?", (uid, key)).fetchone():
+        history.append(GIFT_EGG)
+    if history and random.random() < 0.5:
+        options = [random.choice(history)]
+    return fmt(options[0], row, m)
+
+
+@tree.command(name="festivalgift", description="Open the festival present a hatchling made for you")
+@app_commands.describe(hatchling="Whose present to open")
+@app_commands.autocomplete(hatchling=hatchling_autocomplete)
+async def festivalgift(inter: discord.Interaction, hatchling: str):
+    fest = festival_year()
+    if fest is None:
+        return await inter.response.send_message(
+            f"The {FESTIVAL_NAME} isn't on right now. The hatchlings are saving their presents for next time!",
+            ephemeral=True)
+    key = resolve(hatchling)
+    if not key:
+        return await inter.response.send_message("I couldn't find that hatchling.", ephemeral=True)
+    got = db.execute("SELECT gift FROM gifts WHERE user_id=? AND key=? AND festival=?",
+                     (inter.user.id, key, fest)).fetchone()
+    if got:
+        return await inter.response.send_message(
+            f"You already opened this festival's present from {name_of(raw(key))}:\n🎁 {got['gift']}\n"
+            f"*(Check `/mygifts` for all of them.)*", ephemeral=True)
+    row = await precheck(inter, hatchling, "festivalgift")
+    if not row:
+        return
+    gift = build_gift(row, inter.user)
+    db.execute("INSERT INTO gifts(user_id, key, festival, gift, given_at) VALUES (?, ?, ?, ?, ?)",
+               (inter.user.id, key, fest, gift, time.time()))
+    db.commit()
+    set_cooldown(inter.user.id, key, "festivalgift")
+    adjust(key, joy=10)
+    bonded = add_bond(inter.user, key, FESTIVAL_GIFT_BOND)
+    await inter.response.send_message(f"🎁 {gift}\n*Happy {FESTIVAL_NAME}!* 🐟{bonded}")
+
+
+@tree.command(name="mygifts", description="See the festival presents the hatchlings gave you")
+async def mygifts(inter: discord.Interaction):
+    rows = db.execute("SELECT * FROM gifts WHERE user_id=? ORDER BY festival DESC, given_at",
+                      (inter.user.id,)).fetchall()
+    fest = festival_year()
+    if not rows:
+        msg = ("You haven't opened any presents yet! Try `/festivalgift`." if fest is not None
+               else "You haven't received any festival presents yet.")
+        return await inter.response.send_message(msg, ephemeral=True)
+    lines = []
+    for year in sorted({r["festival"] for r in rows}, reverse=True):
+        lines.append(f"**🐟 {FESTIVAL_NAME} {year}**")
+        lines += [f"🎁 {r['gift']}" for r in rows if r["festival"] == year]
+    if fest is not None:
+        opened = {r["key"] for r in rows if r["festival"] == fest}
+        left = [name_of(r) for r in all_rows() if not is_egg(r) and r["key"] not in opened]
+        if left:
+            lines.append(f"\n*Still waiting for you: {', '.join(left)}*")
+    text = "\n".join(lines)
+    await inter.response.send_message(text[:1990], ephemeral=True)
 
 
 # ---------------------------------------------------------------- greetings
@@ -1303,6 +1524,7 @@ def explorations_due():
         key = row["key"]
         place = EXPLORE_PLACES.get(row["explore_place"], EXPLORE_PLACES["river"])
         explorer = _Explorer(row["explorer_id"], row["explorer_name"] or "someone")
+        started = row["explore_until"] - EXPLORE_HOURS * 3600
         db.execute("UPDATE hatchlings SET explore_until=0, explorer_id=0, last_tick=? WHERE key=?", (now, key))
         db.commit()
         row = raw(key)
@@ -1314,14 +1536,20 @@ def explorations_due():
             lines.append(fmt("Along the way, {n} " + place["mishap"], row, m))
             lines.append("🎒 No treasure this time, but what a story!")
         else:
-            rare = roll > 1 - RARE_FIND_CHANCE
+            rare = roll > 1 - place.get("rare_chance", RARE_FIND_CHANCE)
             item = fmt(random.choice(place["rares"] if rare else place["finds"]), row, m)
-            db.execute("INSERT INTO treasures(key, item, finder, place, rare, found_at) VALUES (?, ?, ?, ?, ?, ?)",
-                       (key, item, m, row["explore_place"], int(rare), now))
+            edition = None
+            if place.get("festival_only"):
+                year = festival_year(started) or datetime.fromtimestamp(started, ZoneInfo(FESTIVAL_TZ)).year
+                edition = f"New Life {year} limited edition"
+            db.execute("INSERT INTO treasures(key, item, finder, place, rare, found_at, edition) "
+                       "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                       (key, item, m, row["explore_place"], int(rare), now, edition))
             db.commit()
-            lines.append(("✨ **A rare find!** " if rare else "🎒 ") + f"Brought home: **{item}**.")
+            lines.append(("✨ **A rare find!** " if rare else "🎒 ") + f"Brought home: **{item}**."
+                         + (f" 🏮 *{edition}!*" if edition else ""))
         gained = random.randint(2, 4)
-        skill = place["skill"]
+        skill = place["skill"] or random.choice(list(SKILLS))
         adjust(key, energy=-20, fullness=-15, joy=15, **{skill: gained})
         lines.append(f"(+{gained} {SKILLS[skill]})")
         if row["explore_place"] == "grove" and random.random() < GROVE_HIST_CHANCE:
@@ -1340,8 +1568,9 @@ def explorations_due():
 @tree.command(name="explore", description="Take a hatchling on a little adventure")
 @app_commands.describe(hatchling="Who's coming with you", place="Where to go")
 @app_commands.autocomplete(hatchling=hatchling_autocomplete)
-@app_commands.choices(place=[app_commands.Choice(name=f"{v['emoji']} {v['label'].capitalize()}", value=k)
-                             for k, v in EXPLORE_PLACES.items()])
+@app_commands.choices(place=[app_commands.Choice(
+    name=f"{v['emoji']} {v['label'][0].upper() + v['label'][1:]}" + (" (festival only)" if v.get("festival_only") else ""),
+    value=k) for k, v in EXPLORE_PLACES.items()])
 async def explore(inter: discord.Interaction, hatchling: str, place: app_commands.Choice[str]):
     row = await precheck(inter, hatchling, "explore")
     if not row:
@@ -1351,6 +1580,10 @@ async def explore(inter: discord.Interaction, hatchling: str, place: app_command
     if busy:
         return await inter.response.send_message(
             f"You're already out exploring with {name_of(busy)}! You'll be back {countdown(busy['explore_until'])}.",
+            ephemeral=True)
+    if EXPLORE_PLACES[place.value].get("festival_only") and festival_year() is None:
+        return await inter.response.send_message(
+            f"🏮 The feast grounds are all packed up until the next {FESTIVAL_NAME}. Try somewhere else!",
             ephemeral=True)
     out = db.execute("SELECT * FROM hatchlings WHERE explore_until > 0 ORDER BY explore_until").fetchall()
     if len(out) >= MAX_EXPLORING:
@@ -1392,13 +1625,28 @@ async def treasures(inter: discord.Interaction, hatchling: str):
     e = discord.Embed(title=f"🎒 {name_of(row)}'s treasures", color=0xC8B27A,
                       description=f"{len(items)} treasure{'s' if len(items) != 1 else ''} found so far, "
                                   f"{sum(i['rare'] for i in items)} of them rare.")
-    shown = items[:20]
-    e.add_field(name="Collection", inline=False, value="\n".join(
-        ("✨ " if i["rare"] else "• ") + f"{i['item'][0].upper() + i['item'][1:]} "
-        f"*({EXPLORE_PLACES.get(i['place'], {}).get('label', 'somewhere')}, with {i['finder']})*"
-        for i in shown)[:1024])
-    if len(items) > len(shown):
-        e.set_footer(text=f"…and {len(items) - len(shown)} older treasures")
+    lines = [("🏮 " if i["edition"] else "✨ " if i["rare"] else "• ") + f"{i['item'][0].upper() + i['item'][1:]} "
+             + (f"**[{i['edition'].replace(' limited edition', '')}{' ✨rare' if i['rare'] else ''}]** "
+                if i["edition"] else "")
+             + f"*({EXPLORE_PLACES.get(i['place'], {}).get('label', 'somewhere')}, with {i['finder']})*"
+             for i in items]
+    fields, current, shown = [], "", 0
+    for line in lines:                       # fill up to 4 fields without cutting a line in half
+        if len(current) + len(line) + 1 > 1024:
+            fields.append(current)
+            current = ""
+            if len(fields) == 4:
+                break
+        current += ("\n" if current else "") + line
+        shown += 1
+    if current and len(fields) < 4:
+        fields.append(current)
+    for i, value in enumerate(fields):
+        e.add_field(name="Collection" if i == 0 else "\u200b", value=value, inline=False)
+    if any(i["edition"] for i in items):
+        e.description += " 🏮 = festival limited edition."
+    if shown < len(items):
+        e.set_footer(text=f"…and {len(items) - shown} older treasures")
     await inter.response.send_message(embed=e)
 
 
@@ -1611,7 +1859,7 @@ async def cancelegg(inter: discord.Interaction, egg: str):
     if not row or not is_egg(row):
         return await inter.response.send_message("I couldn't find that egg (hatched ones can't be removed).",
                                                  ephemeral=True)
-    for table in ("hatchlings", "bonds", "cooldowns", "egg_warmth", "parents"):
+    for table in ("hatchlings", "bonds", "cooldowns", "egg_warmth", "parents", "gifts"):
         db.execute(f"DELETE FROM {table} WHERE key=?", (key,))
     db.commit()
     await inter.response.send_message(f"Removed {name_of(row)}.", ephemeral=True)
@@ -1632,6 +1880,10 @@ async def before_hatch_watch():
 async def nursery_life():
     channel_id = get_setting("channel_id")
     channel = client.get_channel(int(channel_id)) if channel_id else None
+    fest = festival_year()
+    if channel is not None and fest is not None and not get_setting(f"festival_announced_{fest}"):
+        set_setting(f"festival_announced_{fest}", 1)
+        await channel.send(FESTIVAL_KICKOFF.format(name=FESTIVAL_NAME))
     now = time.time()
     for h in all_rows():
         if is_egg(h):
@@ -1658,14 +1910,17 @@ async def nursery_life():
             grew = add_care(h["key"], 10)
             await channel.send(fmt(random.choice(HIST_LINES), row) + grew)
         elif random.random() < IDLE_EVENT_CHANCE:
-            line = pick_fresh(persona(row)["idle"] + GENERIC_IDLE)
+            pool = persona(row)["idle"] + GENERIC_IDLE
+            if festival_year() is not None:
+                pool = pool + FESTIVAL_IDLE * 3
+            line = pick_fresh(pool)
             await channel.send(fmt(line, row))
     # sometimes two hatchlings get up to something together
     if channel is not None and random.random() < PAIR_EVENT_CHANCE:
         awake = [r for r in all_rows() if not is_egg(r) and not is_asleep(r) and not is_away(r)]
         if len(awake) >= 2:
             a, b = random.sample(awake, 2)
-            line = pick_fresh(PAIR_EVENTS)
+            line = pick_fresh(PAIR_EVENTS + (FESTIVAL_PAIRS * 3 if festival_year() is not None else []))
             await channel.send("🦎 " + line.format(a=f"**{name_of(a)}**", b=f"**{name_of(b)}**"))
 
 
