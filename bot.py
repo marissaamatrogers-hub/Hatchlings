@@ -29,6 +29,7 @@ NOTICE_COOLDOWN = 6 * 3600     # a hatchling chirps for help at most every 6 hou
 LOOP_MINUTES = 20              # how often the nursery "lives" on its own
 IDLE_EVENT_CHANCE = 0.03       # per hatchling per loop (~2 little moments per hatchling per day)
 PAIR_EVENT_CHANCE = 0.02       # per loop: two hatchlings get up to something together (~1-2 a day)
+EGG_VISIT_CHANCE = 0.03        # per loop, while there are eggs: a hatchling visits one (~2 a day)
 NO_REPEAT_WINDOW = 40          # a random moment can't come back until this many others have played
 HIST_EVENT_CHANCE = 0.0015     # rare Hist moments
 NAP_SECONDS = 60 * 60
@@ -542,6 +543,71 @@ FESTIVAL_KICKOFF = (
 )
 
 
+# A hatchling visits an egg. {n} = the hatchling, {e} = the egg. Each visit adds 1 warmth to the egg.
+EGG_VISITS = {
+    "any": [
+        "{n} tapped on {e}'s shell. Tap. Tap. Then waited very patiently for an answer.",
+        "{n} fell asleep curled all the way around {e}, keeping it nice and warm.",
+        "{n} is drawing pictures in the mud next to {e}, so it'll have something to look at when it hatches.",
+        "{n} introduced {e} to every single frog in the pond, one at a time.",
+        "{n} tucked an extra bit of moss around {e} and patted it down very carefully.",
+        "{n} is sitting next to {e}, explaining the rules of tail-tag. Very slowly. Twice.",
+    ],
+    "bold": [
+        "{n} has made {them}self the official guard of {e}, and hisses at anyone who walks too close. Including the Tree-Minders.",
+        "{n} is telling {e} all about the mudcrab {they} 'defeated' today. The egg is a very good listener.",
+    ],
+    "wanderer": [
+        "{n} brought {e} a shiny pebble, a feather and a snail, and lined them all up around it 'so it has things to look at.'",
+        "{n} rolled {e} one tiny inch to the left to 'show it the view.' A Tree-Minder quietly rolled it back.",
+    ],
+    "greedy": [
+        "{n} left half a grub next to {e}, just in case whoever's inside gets hungry.",
+        "{n} sniffed {e} very thoroughly and decided it is not food. {They} seems relieved, and maybe a tiny bit disappointed.",
+    ],
+    "dreamer": [
+        "{n} curled up beside {e} and is humming to it, very softly.",
+        "{n} pressed {their} ear to {e} for a long time, then whispered, \"they're dreaming.\"",
+    ],
+    "close": [   # the egg is in its last stretch before hatching
+        "{n} felt {e} wobble and squeaked so loud that half the camp came running.",
+        "{n} heard tapping from inside {e} and is tapping back. They're having a whole conversation.",
+        "{n} has refused to leave {e}'s side all day. Something is about to happen, and {they} doesn't want to miss it.",
+    ],
+    "foundling": [
+        "{n} doesn't know where {e} came from, so {they} is telling it all about the tribe so it won't feel lost.",
+        "{n} gave {e} one of {their} very own treasures, so it'll have something from its new family.",
+    ],
+    "sibling": [   # the egg has the same parents as the hatchling. {sib} = "little brother", etc.
+        "{n} keeps telling everyone who walks by that {e} is {their} {sib}.",
+        "{n} is showing {e} how to be a big sibling. Lesson one: always share. (Mostly.)",
+        "{n} has picked out the perfect spot in the family nest for {e}. Right next to {them}, obviously.",
+    ],
+    "half_sibling": [   # the egg shares one parent with the hatchling. {shared} = that parent
+        "{n} keeps telling everyone that {e} is {their} {sib}. \"Same {shared}!\"",
+        "{n} is very seriously explaining to {e} which of {their} toys {they} will share. It's a short list, but it's a start.",
+        "{n} told {e} all about {shared}, so it'll know who {shared} is the moment it hatches.",
+    ],
+}
+
+# Two related hatchlings together. {a} and {b} are the hatchlings, {shared} = a parent they share.
+SIBLING_PAIRS = [
+    "{a} and {b} are squabbling over a shiny pebble the way only siblings can. Five minutes later, they're sharing it.",
+    "Someone teased {b}, and {a} puffed right up and chased them off. Nobody messes with {a}'s family.",
+    "{a} and {b} fell asleep back to back in the family nest, tails all tangled together.",
+    "{a} is copying everything {b} does. {b} is pretending to be annoyed, but is secretly delighted.",
+    "{a} and {b} are whispering secrets that nobody else in the whole tribe is allowed to hear.",
+    "{a} shared the last berry with {b} without even being asked. That's family.",
+]
+FULL_SIBLING_PAIRS = [
+    "{a} and {b} make the exact same scrunched-up face when they're grumpy. The whole camp has noticed.",
+    "{a} and {b} are both trying to sit in the same lap at the same time. Neither will give up.",
+]
+HALF_SIBLING_PAIRS = [
+    "{a} and {b} figured out they have the same {shared}, and have been comparing tails to see if they match. (They kind of do.)",
+    "{a} is teaching {b} the family's secret handshake, which {a} made up this morning.",
+]
+
 # Random moments any hatchling can have, whatever their personality
 GENERIC_IDLE = [
     "{n} discovered {their} own tail and chased it in circles until {they} fell over.",
@@ -722,7 +788,8 @@ def init_db():
                       ("laid_at", "REAL"), ("surprise", "INTEGER DEFAULT 0"),
                       ("warmth", "INTEGER DEFAULT 0"), ("egg_stage", "INTEGER DEFAULT 0"),
                       ("explorer_id", "INTEGER DEFAULT 0"), ("explorer_name", "TEXT"),
-                      ("explore_place", "TEXT"), ("explore_until", "REAL DEFAULT 0")]:
+                      ("explore_place", "TEXT"), ("explore_until", "REAL DEFAULT 0"),
+                      ("foundling", "INTEGER DEFAULT 0")]:
         if col not in have:
             db.execute(f"ALTER TABLE hatchlings ADD COLUMN {col} {kind}")
     now = time.time()
@@ -746,6 +813,13 @@ def raw(key):
 def info(row):
     return dict(sex=row["sex"], parents=row["parents"], unnamed=row["unnamed"],
                 personality=row["personality"])
+
+
+FOUNDLING_PARENTS = "Unknown. A foundling, brought to the tribe with no parents or home. The whole tribe is family now. 🌿"
+
+
+def parents_text(row):
+    return FOUNDLING_PARENTS if row["foundling"] else row["parents"]
 
 
 def is_egg(row):
@@ -780,6 +854,71 @@ def parent_role(user_id, key):
     """Returns 'Mama' or 'Papa' if this member is linked as the hatchling's parent."""
     r = db.execute("SELECT role FROM parents WHERE key=? AND user_id=?", (key, user_id)).fetchone()
     return r["role"] if r else None
+
+
+def _norm(name):
+    return " ".join(name.lower().split())
+
+
+def parent_names(row):
+    """The parent names typed for a hatchling, e.g. 'Serene-Waters & Hunts-for-Trophies' -> two people."""
+    if row["foundling"] or not row["parents"] or row["parents"] == "Unknown":
+        return {}
+    text = row["parents"].replace(" and ", "&").replace(",", "&")
+    return {_norm(p): p.strip() for p in text.split("&") if p.strip()}
+
+
+def linked_parents(row):
+    return {r["user_id"]: r["role"] for r in
+            db.execute("SELECT user_id, role FROM parents WHERE key=?", (row["key"],)).fetchall()}
+
+
+def relation(a, b):
+    """Returns ('full' or 'half', shared-parent label) if two hatchlings/eggs are siblings, else None."""
+    if a["key"] == b["key"]:
+        return None
+    la, lb = linked_parents(a), linked_parents(b)
+    na, nb = parent_names(a), parent_names(b)
+    shared_ids = set(la) & set(lb)
+    shared_names = set(na) & set(nb)
+    count = max(len(shared_ids), len(shared_names))
+    if not count:
+        return None
+    label = la[next(iter(shared_ids))] if shared_ids else na[next(iter(shared_names))]
+    full = count >= 2 or (len(la) >= 2 and set(la) == set(lb)) or (len(na) >= 2 and set(na) == set(nb))
+    return ("full" if full else "half", label)
+
+
+def sibling_word(row, kind, little=False):
+    """'brother', 'half-sister', 'little brother or sister', ..."""
+    sex = row["sex"] if not (is_egg(row) and row["surprise"]) else None
+    word = {"boy": "brother", "girl": "sister"}.get(sex, "brother or sister")
+    if kind == "half":
+        word = "half-" + word.replace(" or ", " or half-")
+    return ("little " if little else "") + word
+
+
+def family_of(row):
+    out = []
+    for other in all_rows():
+        rel = relation(row, other)
+        if rel:
+            out.append((other, rel[0]))
+    return out
+
+
+def family_field(row):
+    fam = family_of(row)
+    if not fam:
+        return None
+    full = [name_of(o) for o, k in fam if k == "full"]
+    half = [name_of(o) for o, k in fam if k == "half"]
+    parts = []
+    if full:
+        parts.append("Siblings: " + ", ".join(full))
+    if half:
+        parts.append("Half-siblings: " + ", ".join(half))
+    return "\n".join(parts)[:1024]
 
 
 def parent_line(kind, row, user, **extra):
@@ -959,7 +1098,7 @@ def status_embed(row, viewer_id=None):
                       color=0x3A7D44)
     fam = db.execute("SELECT user_id, role FROM parents WHERE key=? ORDER BY role", (row["key"],)).fetchall()
     linked = "\n" + "  ".join(f"{f['role']}: <@{f['user_id']}>" for f in fam) if fam else ""
-    e.add_field(name="Parents", value=i["parents"] + linked, inline=False)
+    e.add_field(name="Parents", value=parents_text(row) + linked, inline=False)
     e.add_field(name="Stage", value=stage_of(row["care"]), inline=True)
     e.add_field(name="Personality", value=p["label"], inline=True)
     e.add_field(name="Mood", value=mood(row), inline=False)
@@ -969,6 +1108,9 @@ def status_embed(row, viewer_id=None):
     skills = "  ".join(f"{SKILLS[s]}: {row[s]}" for s in SKILLS)
     e.add_field(name="Skills", value=skills, inline=False)
     e.add_field(name="Future", value=becoming(row), inline=True)
+    fam = family_field(row)
+    if fam:
+        e.add_field(name="👪 Family", value=fam, inline=False)
     if row["hist"]:
         e.add_field(name="Hist", value="🌳 " + ("Touched by the Hist" if row["hist"] == 1
                                               else f"Touched by the Hist {row['hist']} times"), inline=True)
@@ -1667,15 +1809,20 @@ def unique_label(base, skip_key=None):
 
 def egg_embed(row, viewer_id=None):
     e = discord.Embed(title=f"🥚 {name_of(row)}", color=0xC8B27A,
-                      description="*A speckled egg resting in warm moss at the roots of the Hist.*")
-    e.add_field(name="Parents", value=row["parents"], inline=False)
-    e.add_field(name="Laid", value=f"<t:{int(row['laid_at'])}:f>", inline=True)
+                      description="*A speckled egg resting in warm moss at the roots of the Hist.*" if not
+                      row["foundling"] else "*A mysterious egg with unfamiliar speckles, tucked safe in the warm "
+                                            "moss at the roots of the Hist.*")
+    e.add_field(name="Parents", value=parents_text(row), inline=False)
+    e.add_field(name="Arrived" if row["foundling"] else "Laid", value=f"<t:{int(row['laid_at'])}:f>", inline=True)
     e.add_field(name="Hatches", value=f"<t:{int(row['hatch_at'])}:f>\n({countdown(row['hatch_at'])})",
                 inline=True)
     e.add_field(name="Boy or girl?",
                 value="🤫 A surprise!" if row["surprise"] else f"The Tree-Minders say it's a {row['sex']}.",
                 inline=False)
     e.add_field(name="Warmth from the tribe", value=f"🔥 Warmed {row['warmth']} time{'' if row['warmth'] == 1 else 's'}", inline=False)
+    fam = family_field(row)
+    if fam:
+        e.add_field(name="👪 Family waiting for it", value=fam, inline=False)
     if viewer_id is not None:
         mine = db.execute("SELECT count FROM egg_warmth WHERE user_id=? AND key=?",
                           (viewer_id, row["key"])).fetchone()
@@ -1730,7 +1877,8 @@ def hatch_due():
         key = row["key"]
         label = row["unnamed"]
         if label.endswith(" egg") or " egg #" in label:
-            label = unique_label(f"{possessive(row['parents'])} {row['sex']}", skip_key=key)
+            base = f"Foundling {row['sex']}" if row["foundling"] else f"{possessive(row['parents'])} {row['sex']}"
+            label = unique_label(base, skip_key=key)
         head_start = min(row["warmth"] or 0, WARMTH_HEAD_START_CAP)
         db.execute("UPDATE hatchlings SET hatch_at=0, hatched=?, last_tick=?, fullness=70, energy=80, "
                    "joy=?, unnamed=?, care=care+? WHERE key=?",
@@ -1740,8 +1888,9 @@ def hatch_due():
         p = persona(new)
         warmers = db.execute("SELECT user_id FROM egg_warmth WHERE key=? ORDER BY count DESC LIMIT 3",
                              (key,)).fetchall()
-        msg = (f"🐣 **An egg has hatched!** The egg of {row['parents']} cracks open, and out tumbles "
-               f"a tiny **{row['sex']}**!\n" +
+        opener = ("The foundling egg the tribe took in cracks open, and out tumbles" if row["foundling"]
+                  else f"The egg of {row['parents']} cracks open, and out tumbles")
+        msg = (f"🐣 **An egg has hatched!** {opener} a tiny **{row['sex']}**!\n" +
                fmt("{They} looks around, blinks, and lets out a squeaky little chirp. "
                    "The Tree-Minders say {they} seems to be a little *" + p["label"] + "* sort.", new))
         if warmers:
@@ -1750,10 +1899,18 @@ def hatch_due():
         if head_start >= 20:
             msg += fmt("\n🔥 The tribe warmed this egg so much that {they} came out extra happy and strong!", new)
         fam = db.execute("SELECT user_id, role FROM parents WHERE key=? ORDER BY role", (key,)).fetchall()
+        if row["foundling"] and not fam:
+            msg += fmt("\n💞 {They} has no Mama or Papa to greet {them}, so the whole tribe gathers close instead. "
+                       "{They} won't ever be alone here.", new)
         if fam:
             msg += "\n💞 " + " and ".join(f"{f['role']} <@{f['user_id']}>" for f in fam) + \
                    fmt(" {are} right there to welcome {them} into the world.".replace(
                        "{are}", "are" if len(fam) > 1 else "is"), new)
+        fam = [(o, k) for o, k in family_of(new) if not is_egg(o)]
+        if fam:
+            bits = [f"{sibling_word(o, k)} **{name_of(o)}**" for o, k in fam[:4]]
+            names = bits[0] if len(bits) == 1 else ", ".join(bits[:-1]) + " and " + bits[-1]
+            msg += fmt("\n👪 {Their} ", new) + names + " came running to meet " + fmt("{them}!", new)
         msg += f"\nSay hello to **{name_of(new)}** with `/cuddle`! (Elders can give them a name with `/namehatchling`.)"
         msgs.append(msg)
     return msgs
@@ -1776,7 +1933,7 @@ async def egg_autocomplete(inter: discord.Interaction, current: str):
 
 
 @tree.command(name="layegg", description="(Elders) A new egg is laid in the nursery")
-@app_commands.describe(parents="Who laid it, e.g. Vee-Sei & Kal-Shein",
+@app_commands.describe(parents="Who laid it, e.g. Vee-Sei & Kal-Shein (leave empty for a foundling egg)",
                        days="Days until it hatches (default 30, about a month)", hours="Extra hours until it hatches",
                        sex="Boy, girl, or a surprise", personality="Pick one, or let it be a surprise")
 @app_commands.choices(
@@ -1785,14 +1942,17 @@ async def egg_autocomplete(inter: discord.Interaction, current: str):
          app_commands.Choice(name="Girl", value="girl")],
     personality=[app_commands.Choice(name="Surprise!", value="surprise")] +
                 [app_commands.Choice(name=v["label"], value=k) for k, v in PERSONALITIES.items()])
-async def layegg(inter: discord.Interaction, parents: str,
+async def layegg(inter: discord.Interaction, parents: str = None,
                  days: app_commands.Range[int, 0, 60] = 30, hours: app_commands.Range[int, 0, 23] = 0,
                  sex: app_commands.Choice[str] = None, personality: app_commands.Choice[str] = None):
     if not is_elder(inter.user):
         return await inter.response.send_message(f"Only the {ELDER_ROLE}s can do that.", ephemeral=True)
     if days == 0 and hours == 0:
         return await inter.response.send_message("Give it at least an hour to hatch!", ephemeral=True)
-    parents = parents.strip()[:80]
+    parents = (parents or "").strip()[:80]
+    foundling = not parents
+    if foundling:
+        parents = "Unknown"
     surprise = sex is None or sex.value == "surprise"
     chosen_sex = random.choice(["boy", "girl"]) if surprise else sex.value
     pers = (random.choice(list(PERSONALITIES)) if personality is None or personality.value == "surprise"
@@ -1800,17 +1960,24 @@ async def layegg(inter: discord.Interaction, parents: str,
     now = time.time()
     hatch_at = now + days * 86400 + hours * 3600
     key = f"egg_{int(now)}_{random.randint(100, 999)}"
-    label = unique_label(f"{possessive(parents)} egg")
+    label = unique_label("Foundling egg" if foundling else f"{possessive(parents)} egg")
     db.execute("INSERT INTO hatchlings(key, name, fullness, energy, joy, last_tick, hatched, sex, parents, "
-               "unnamed, personality, hatch_at, laid_at, surprise) "
-               "VALUES (?, NULL, 70, 80, 75, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-               (key, now, hatch_at, chosen_sex, parents, label, pers, hatch_at, now, int(surprise)))
+               "unnamed, personality, hatch_at, laid_at, surprise, foundling) "
+               "VALUES (?, NULL, 70, 80, 75, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+               (key, now, hatch_at, chosen_sex, parents, label, pers, hatch_at, now, int(surprise), int(foundling)))
     db.commit()
     hint = "" if surprise else f" The Tree-Minders say it's a **{chosen_sex}**."
+    if foundling:
+        intro = ("🥚 **A mysterious egg has been brought to the tribe!** It came with no parents and no home, "
+                 "its speckles unlike any the Tree-Minders have seen. It has been tucked safely into the warm moss "
+                 f"by the Hist, and the Xal-Xeetch will be its family now.{hint}")
+        outro = "It has no one else to keep it warm, so it needs the whole tribe. Visit it with `/warmegg` 🤍"
+    else:
+        intro = (f"🥚 **A new egg has been laid!** {parents} have a speckled little egg resting in the warm moss "
+                 f"by the Hist.{hint}")
+        outro = "Help keep it cozy with `/warmegg`. The ones who warm it most will be the first faces it sees!"
     await inter.response.send_message(
-        f"🥚 **A new egg has been laid!** {parents} have a speckled little egg resting in the warm moss "
-        f"by the Hist.{hint}\n⏳ It will hatch {countdown(hatch_at)} (<t:{int(hatch_at)}:f>).\n"
-        f"Help keep it cozy with `/warmegg`. The ones who warm it most will be the first faces it sees!")
+        f"{intro}\n⏳ It will hatch {countdown(hatch_at)} (<t:{int(hatch_at)}:f>).\n{outro}")
 
 
 @tree.command(name="warmegg", description="Keep an egg warm until it hatches")
@@ -1920,8 +2087,54 @@ async def nursery_life():
         awake = [r for r in all_rows() if not is_egg(r) and not is_asleep(r) and not is_away(r)]
         if len(awake) >= 2:
             a, b = random.sample(awake, 2)
-            line = pick_fresh(PAIR_EVENTS + (FESTIVAL_PAIRS * 3 if festival_year() is not None else []))
+            related = [(x, y) for i, x in enumerate(awake) for y in awake[i + 1:] if relation(x, y)]
+            if related and random.random() < 0.5:   # family moments come up often
+                a, b = random.choice(related)
+                if random.random() < 0.5:
+                    a, b = b, a
+            rel = relation(a, b)
+            if rel:
+                pool = SIBLING_PAIRS + (FULL_SIBLING_PAIRS if rel[0] == "full" else HALF_SIBLING_PAIRS) * 2
+                line = pick_fresh(pool).replace("{shared}", rel[1])
+            else:
+                line = pick_fresh(PAIR_EVENTS + (FESTIVAL_PAIRS * 3 if festival_year() is not None else []))
             await channel.send("🦎 " + line.format(a=f"**{name_of(a)}**", b=f"**{name_of(b)}**"))
+    # sometimes a hatchling goes to visit one of the eggs
+    if channel is not None and random.random() < EGG_VISIT_CHANCE:
+        await egg_visit(channel)
+
+
+async def egg_visit(channel):
+    eggs = [r for r in all_rows() if is_egg(r)]
+    kids = [r for r in all_rows() if not is_egg(r) and not is_asleep(r) and not is_away(r)]
+    if not eggs or not kids:
+        return
+    egg, kid = random.choice(eggs), random.choice(kids)
+    pool = EGG_VISITS["any"] + EGG_VISITS.get(kid["personality"], []) * 2
+    if egg_phase(egg) in ("late", "final"):
+        pool += EGG_VISITS["close"] * 3
+    if egg["foundling"]:
+        pool += EGG_VISITS["foundling"] * 2
+    rel = relation(kid, egg)
+    if not rel:   # prefer visiting a sibling's egg when there is one
+        for other in eggs:
+            r2 = relation(kid, other)
+            if r2 and random.random() < 0.6:
+                egg, rel = other, r2
+                pool = EGG_VISITS["any"] + EGG_VISITS.get(kid["personality"], []) * 2
+                if egg_phase(egg) in ("late", "final"):
+                    pool += EGG_VISITS["close"] * 3
+                break
+    if rel:
+        pool += EGG_VISITS["sibling" if rel[0] == "full" else "half_sibling"] * 3
+    template = pick_fresh(pool)
+    if rel:
+        template = (template.replace("{sib}", sibling_word(egg, rel[0], little=True))
+                            .replace("{shared}", rel[1]))
+    line = fmt(template.replace("{e}", "<<EGG>>"), kid).replace("<<EGG>>", f"**{name_of(egg)}**")
+    db.execute("UPDATE hatchlings SET warmth = COALESCE(warmth, 0) + 1 WHERE key=?", (egg["key"],))
+    db.commit()
+    await channel.send("🥚 " + line)
 
 
 def pick_fresh(pool):
