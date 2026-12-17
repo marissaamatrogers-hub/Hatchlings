@@ -742,6 +742,353 @@ MILESTONE_MOMENTS = {
     },
 }
 
+# ---------------------------------------------------------------- more personalities
+# Each new personality: core info + random moments, egg clues, exploring stories and greetings.
+NEW_PERSONALITIES = {
+    "clumsy": dict(
+        label="Clumsy sweetheart",
+        desc="Trips over everything, including {their} own tail, and is always cheerful about it.",
+        hunger=1.0, boredom=1.0, tiredness=1.1,
+        food="berries", game="splash", skill="climbing",
+        food_line="{n} gets marsh-berry juice on {their} snout, {their} claws, {their} tail and somehow the ceiling. Delighted.",
+        game_line="{n} slips, slides, flops into the shallows face-first, and pops up giggling. Best game ever.",
+        skill_line="{n} falls off the roots four times, climbs back up five times, and makes it. Everyone cheers.",
+        idle=[
+            "{n} tripped over a perfectly flat patch of ground and is very confused about it.",
+            "{n} walked into a reed, apologized to the reed, then walked into it again.",
+            "{n} tried to sit on a log and missed the log entirely.",
+            "{n} got {their} own tail stuck under {their} own foot and is now going in circles.",
+            "{n} knocked over the berry basket, tripped on a berry, and landed in the rest of the berries. {They} is purple and happy.",
+            "{n} tumbled down the little hill on purpose this time, and still somehow fell wrong.",
+            "{n} sneezed, tipped over, and decided to just nap where {they} landed.",
+            "{n} carried a cup of water all the way across camp without spilling a drop. Then tripped at the finish line.",
+        ],
+        hints=["It rolls out of the nest so often the Tree-Minders built a little moss wall around it.",
+               "It wobbled, bonked into the egg next to it, and seemed very sorry about it."],
+        explore={
+            "river": "{n} slipped on every single rock in the river shallows and came home soaked and beaming.",
+            "ruins": "{n} tripped on an ancient step, rolled down three more, and found {their} favorite spot of the day at the bottom.",
+            "reeds": "{n} got tangled in the reeds no fewer than six times and was cheerful about every single one.",
+            "grove": "{n} tripped over a Hist root and landed in the softest moss in the whole grove. {They} calls that luck.",
+            "feast": "{n} bumped into a lantern stall, knocked over a fish display, and charmed the stall-keeper so much {they} got a free treat.",
+        },
+        greet=["{n} runs to say hi to {m}, trips on the way, and greets {m}'s feet from the ground instead.",
+               "{n} waves at {m} so hard {they} falls over. {They} waves again from the ground.",
+               "{n} comes stumbling over and crashes into {m}'s legs. On purpose this time. Mostly.",
+               "{n} runs straight to {m} without tripping once. {They} is incredibly proud of this.",
+               "{n} grabs {m}'s claw to steady {them}self, and doesn't let go, even after {they} is steady."],
+    ),
+    "bossy": dict(
+        label="Little bossy-claws",
+        desc="Tells everyone what to do, including the Elders. A future leader, and {they} knows it.",
+        hunger=1.0, boredom=1.2, tiredness=1.0,
+        food="fish", game="tag", skill="jel",
+        food_line="{n} inspects the fish, nods approvingly, and informs everyone that dinner may now begin.",
+        game_line="{n} explains the rules of tail-tag, changes the rules, and wins under the new rules.",
+        skill_line="{n} learns the Jel word immediately and spends the rest of the day correcting everyone's pronunciation.",
+        idle=[
+            "{n} has lined up the other hatchlings and is giving them orders. Nobody is following them.",
+            "{n} told a Tree-Minder they were watering the Hist wrong. The Tree-Minder is reconsidering their whole life.",
+            "{n} is supervising the cookfire with {their} claws behind {their} back, like a tiny Elder.",
+            "{n} announced a mandatory nap time for the whole nursery, then was the first to fall asleep.",
+            "{n} reorganized the whole basket shelf and won't tell anyone where anything is now.",
+            "{n} called a tribe meeting. It was just {n} and a frog. The frog was outvoted.",
+            "{n} is practicing {their} 'serious leader voice' on a mudcrab. The mudcrab is not impressed.",
+            "{n} gave everyone in camp a job today. Most of the jobs were 'bring {n} snacks'.",
+        ],
+        hints=["It's always in the exact middle of the nest, and it pushes the other eggs into a neat little line.",
+               "When anyone talks near it, it taps the shell, as if it has opinions about what they said."],
+        explore={
+            "river": "{n} spent the whole trip telling the fish which way to swim. Some of them listened.",
+            "ruins": "{n} declared the old ruins {their} new headquarters and began giving a tour to nobody.",
+            "reeds": "{n} led an expedition through the reeds. The expedition was {m}. {n} made {m} walk at the back.",
+            "grove": "{n} sat at the Hist's roots and solemnly informed the tree about everything going on in camp.",
+            "feast": "{n} helped run the festival by telling every stall-keeper how to do their job better.",
+        },
+        greet=["{n} looks {m} up and down and says {m} may approach.",
+               "{n} gives {m} a short nod. Like a small, scaly Elder. Very official.",
+               "{n} puts {m} in charge of carrying {their} things today. It's a great honor.",
+               "{n} announces to the whole camp that {m} is {their} second-in-command.",
+               "{n} drops all of {their} orders and runs to hug {m}. Leaders need hugs too."],
+    ),
+    "sleepy": dict(
+        label="Sleepy snuggler",
+        desc="Can fall asleep anywhere, any time, in any position. Warm, slow and very soft.",
+        hunger=0.9, boredom=0.7, tiredness=1.5,
+        food="grubs", game="story", skill="swimming",
+        food_line="{n} eats the grubs very, very slowly, and falls asleep on the last one.",
+        game_line="{n} listens to the whole story with heavy eyes, and is snoring softly by 'happily ever after'.",
+        skill_line="{n} floats on {their} back in the water so peacefully that {they} accidentally takes a nap. That counts as swimming.",
+        idle=[
+            "{n} fell asleep standing up. Again.",
+            "{n} yawned so wide that a passing fly nearly went in.",
+            "{n} found a warm rock in the sun and has become one with the rock.",
+            "{n} fell asleep in the middle of a sentence. The sentence will be finished after the nap.",
+            "{n} curled up in a basket of clean laundry and is now part of the laundry.",
+            "{n} is pretending to be awake. {Their} eyes are closed. {They} is fooling no one.",
+            "{n} dozed off on top of another hatchling, who has decided not to move.",
+            "{n} woke up from a nap, stretched, looked around, and went right back to sleep.",
+        ],
+        hints=["It's always the warmest egg in the nest, and it never, ever wiggles.",
+               "Sometimes, if you listen very closely, it sounds like it's snoring."],
+        explore={
+            "river": "{n} found a sunny rock by the river shallows and napped on it for most of the trip. A lovely day.",
+            "ruins": "{n} explored the old ruins very slowly, then curled up in a sunny archway and called it a day.",
+            "reeds": "{n} made a little bed in the tall reeds and refused to leave it until it was time to go home.",
+            "grove": "{n} fell asleep among the Hist's roots, and the tree seemed to hum a lullaby.",
+            "feast": "{n} ate one festival treat, sat by the warm lanterns, and slept through the rest of the feast. Perfectly happy.",
+        },
+        greet=["{n} opens one eye at {m}, gives a tiny wave, and closes it again.",
+               "{n} gives {m} a slow, sleepy smile and a very slow wave.",
+               "{n} crawls into {m}'s lap and settles in for a nap. That's {their} way of saying hello.",
+               "{n} actually wakes all the way up for {m}. This is extremely rare.",
+               "{n} falls asleep holding {m}'s claw, and smiles in {their} sleep the whole time."],
+    ),
+    "showoff": dict(
+        label="Little show-off",
+        desc="Always performing, always watching to make sure someone's watching. Loves applause.",
+        hunger=1.0, boredom=1.3, tiredness=1.0,
+        food="beetles", game="splash", skill="hunting",
+        food_line="{n} tosses a beetle in the air and catches it in {their} mouth. Then looks around to make sure everyone saw.",
+        game_line="{n} does a spinning cannonball into the shallows and waits, dripping, for {their} applause.",
+        skill_line="{n} pounces on the practice grub with a dramatic flip. Completely unnecessary. Absolutely perfect.",
+        idle=[
+            "{n} is doing tricks for anyone who walks by. And for some who don't.",
+            "{n} balanced a pebble on {their} snout for three whole seconds and demands a celebration.",
+            "{n} has been practicing a bow all morning. {They} has bowed to everyone. Twice.",
+            "{n} climbed onto the highest basket and announced {their} next trick. Then forgot what it was.",
+            "{n} 'accidentally' did a cartwheel right in front of the Elders.",
+            "{n} is putting on a show for the frogs. The frogs are a tough crowd.",
+            "{n} found {their} reflection in the pond and is very pleased with what {they} sees.",
+            "{n} juggled two berries, then ate the berries, and took a bow for that too.",
+        ],
+        hints=["It always wiggles when someone is watching, and stops the moment they look away.",
+               "It rocks itself onto the very top of the moss pile, like it wants to be seen."],
+        explore={
+            "river": "{n} showed off {their} best splashes to every fish in the river shallows. The fish were very impressed. Probably.",
+            "ruins": "{n} climbed the tallest crumbling wall in the ruins just to wave at {m} from the top.",
+            "reeds": "{n} leapt out of the reeds with a mighty roar every few minutes, just to make sure {m} was still watching.",
+            "grove": "{n} performed a little dance for the Hist. The leaves rustled. {They} is counting that as applause.",
+            "feast": "{n} joined the festival musicians on stage uninvited and was, honestly, a hit.",
+        },
+        greet=["{n} spots {m} and immediately does a little trick, just in case {m} is watching.",
+               "{n} does a twirl for {m} and then waits for {m} to clap.",
+               "{n} has prepared a whole show for {m}. It's three tricks and a bow. Bravo.",
+               "{n} tells everyone that {m} is {their} number one fan.",
+               "{n} stops showing off for once, and just quietly holds {m}'s claw. That's how you know it's real."],
+    ),
+    "scaredy": dict(
+        label="Nervous little worrier",
+        desc="Scared of frogs, thunder, loud noises and {their} own shadow. Braver than {they} thinks.",
+        hunger=0.9, boredom=1.0, tiredness=1.1,
+        food="berries", game="story", skill="swimming",
+        food_line="{n} checks each marsh-berry very carefully for spiders before eating it. All clear. Phew.",
+        game_line="{n} hides under a blanket for the scary part of the story, then peeks out to hear the happy ending.",
+        skill_line="{n} dips one toe in the water, then two, then the whole tail, and then swims! All by {them}self! Huge.",
+        idle=[
+            "{n} was startled by a frog. The frog was also startled. They're both hiding now.",
+            "{n} heard thunder and is hiding behind the biggest person in camp.",
+            "{n} peeked out from under a basket, decided the coast was clear, and then didn't come out anyway.",
+            "{n} saw {their} own shadow and squeaked. Then saw it again and squeaked again.",
+            "{n} was very brave today and touched a beetle. Then ran away. But {they} touched it!",
+            "{n} is following another hatchling very closely, for safety.",
+            "{n} stood up to a mudcrab today! It was a very small mudcrab. It still counts.",
+            "{n} is holding the edge of someone's tail so {they} won't get lost.",
+        ],
+        hints=["It jumped when thunder rolled across the swamp, and hasn't wobbled since.",
+               "It's tucked itself as deep into the moss as it can possibly go."],
+        explore={
+            "river": "{n} held {m}'s claw the whole way to the river shallows, then bravely put {their} feet in. Both of them!",
+            "ruins": "{n} was scared of every shadow in the old ruins, but {they} went in anyway. That's what bravery is.",
+            "reeds": "{n} jumped at every rustle in the reeds, but didn't run away once. {m} is very proud.",
+            "grove": "{n} found the Hist grove so peaceful that {they} forgot to be scared of anything at all.",
+            "feast": "{n} was nervous about the crowds at the feast, so {m} carried {them} on their shoulders. Best view in the house.",
+        },
+        greet=["{n} hides behind the nearest basket and watches {m} very nervously.",
+               "{n} peeks out at {m}, recognizes {them}, and only hides a little bit.",
+               "{n} runs over and ducks behind {m}. That's {their} official safe spot now.",
+               "{n} isn't scared at all when {m} is around. {They} even says hello to a frog.",
+               "{n} says {m} makes {them} feel brave, then gives {m} the tightest little hug."],
+    ),
+    "chatterbox": dict(
+        label="Little chatterbox",
+        desc="Never stops chirping, squeaking or telling stories. Has a lot to say about everything.",
+        hunger=1.0, boredom=1.2, tiredness=1.0,
+        food="grubs", game="hide", skill="jel",
+        food_line="{n} tells everyone what the grubs taste like, between every single bite, with {their} mouth full.",
+        game_line="{n} is terrible at hide-and-seek because {they} keeps chatting from {their} hiding spot.",
+        skill_line="{n} learns ten new Jel words in one lesson and uses all of them in the same sentence.",
+        idle=[
+            "{n} has been telling the same story for an hour. It's about a beetle. It's getting longer.",
+            "{n} chirped at a bird. The bird chirped back. They've been arguing ever since.",
+            "{n} narrated everything {they} did today, out loud, to nobody in particular.",
+            "{n} talked in {their} sleep. It was a whole speech. There was a twist at the end.",
+            "{n} asked 'why?' forty times in a row. The Elder answering has run out of reasons.",
+            "{n} is teaching a mudcrab to talk. Progress is slow.",
+            "{n} said something so loudly that the whole pond went quiet. Then kept going.",
+            "{n} tried to be quiet for one minute. {They} made it to seven seconds.",
+        ],
+        hints=["It makes tiny chirping sounds all day long, as if it's already chatting.",
+               "If you talk to it, it chirps back. Every single time."],
+        explore={
+            "river": "{n} told the river shallows every story {they} knows. The river listened very patiently.",
+            "ruins": "{n} made up a whole history for the old ruins on the walk, with heroes, a dragon and a very fancy frog.",
+            "reeds": "{n} talked so much in the reeds that every bird for a mile knows everything about the tribe now.",
+            "grove": "{n} chattered at the Hist the whole time, and every so often the leaves rustled back.",
+            "feast": "{n} made friends with every single person at the feast. All of them. Personally.",
+        },
+        greet=["{n} says hi to {m}, and then keeps talking, and talking, and talking.",
+               "{n} tells {m} everything that happened today, in great detail, without taking a breath.",
+               "{n} has been saving up a whole list of things to tell {m}. It's a long list.",
+               "{n} gets so excited to see {m} that {their} words come out all jumbled together.",
+               "{n} goes quiet for once, rests {their} head on {m}, and just says 'missed you.'"],
+    ),
+    "tidy": dict(
+        label="Neat little tidy-scales",
+        desc="Organizes everything: pebbles by size, berries by color, hatchlings by height.",
+        hunger=1.0, boredom=0.9, tiredness=1.0,
+        food="fish", game="story", skill="climbing",
+        food_line="{n} eats the fish neatly, from left to right, and leaves a perfectly clean plate.",
+        game_line="{n} insists the story be told in the right order, then corrects one detail. Politely.",
+        skill_line="{n} climbs the roots in a careful, sensible, perfectly planned route. Ten out of ten.",
+        idle=[
+            "{n} lined up all {their} pebbles from smallest to biggest. Then from biggest to smallest. Just to check.",
+            "{n} swept the whole nursery with a reed broom. Nobody asked. It looks great.",
+            "{n} is sorting the berry basket by color and won't let anyone eat any until {they} is done.",
+            "{n} folded a blanket very, very neatly and is admiring it.",
+            "{n} straightened every reed basket in camp. Some were already straight. Now they're straighter.",
+            "{n} got mud on {their} claw, made a face, and washed it four times.",
+            "{n} built a perfect little pebble wall around {their} sleeping spot. Do not touch the wall.",
+            "{n} is tidying up after the other hatchlings with a long-suffering sigh.",
+        ],
+        hints=["The moss around it is always perfectly smooth, as if it tidied it itself.",
+               "It never rolls out of place, not even an inch, no matter what."],
+        explore={
+            "river": "{n} arranged the river pebbles into a perfect spiral. It took the whole trip. It was worth it.",
+            "ruins": "{n} swept the dust off an ancient carving just so {they} could see it properly.",
+            "reeds": "{n} bent the reeds into neat little bundles along the path so nobody would get lost.",
+            "grove": "{n} cleared the fallen leaves away from the Hist's roots, very gently, one by one.",
+            "feast": "{n} helped tidy up the feast tables, and was honestly better at it than the grown-ups.",
+        },
+        greet=["{n} looks {m} over, and politely brushes a bit of mud off {m}'s arm.",
+               "{n} says hello to {m}, then straightens {m}'s collar.",
+               "{n} has saved {m} the tidiest spot in the nursery. It's been dusted.",
+               "{n} gives {m} a perfectly folded leaf. It's {their} highest honor.",
+               "{n} lets {m} mess up {their} neat little pebble line, and doesn't even mind. That's love."],
+    ),
+    "prankster": dict(
+        label="Little prankster",
+        desc="Mischief in scaly form. Hides things, jumps out at people, and giggles about it for hours.",
+        hunger=1.1, boredom=1.3, tiredness=1.0,
+        food="beetles", game="hide", skill="hunting",
+        food_line="{n} eats a beetle, then hides one in someone's bedroll for later. For a prank. Obviously.",
+        game_line="{n} is the best at hide-and-seek. {They} hides so well that the seekers give up, then jumps out at them.",
+        skill_line="{n} sneaks up on the practice grub silently and pounces. Then sneaks up on the teacher, too.",
+        idle=[
+            "{n} hid a frog in the Elder's cup. The Elder found out. The frog was fine.",
+            "{n} swapped everyone's sleeping mats around, then pretended to be asleep.",
+            "{n} jumped out from behind a basket and yelled 'boo!' at a Tree-Minder. Twice.",
+            "{n} tied two tribemembers' tails together while they were napping. Gently. It was very funny.",
+            "{n} hid the cook's favorite spoon. The cook is looking for it. {n} is helping 'look'.",
+            "{n} put a beetle in someone's boot and is now watching from a safe distance.",
+            "{n} is giggling at something {they} did earlier. Nobody knows what yet.",
+            "{n} 'borrowed' a feather from every single tribemember's hair. Nobody has noticed. Yet.",
+        ],
+        hints=["Some mornings it's somehow in a different spot than where it was left the night before.",
+               "Someone swears it giggled."],
+        explore={
+            "river": "{n} hid behind a rock in the river shallows and splashed {m} every time {m} walked past.",
+            "ruins": "{n} found the perfect echo in the old ruins and spent the whole trip making spooky noises.",
+            "reeds": "{n} disappeared in the reeds and kept jumping out at {m}. {m} pretended to be scared every time.",
+            "grove": "{n} tried to prank the Hist. The Hist dropped a leaf on {their} head. {They} respects the Hist now.",
+            "feast": "{n} snuck a fish into the festival musicians' drum. It was the best song of the night.",
+        },
+        greet=["{n} pretends not to see {m}, then pounces on {m}'s tail.",
+               "{n} jumps out at {m} with a big 'boo!' and then falls over laughing.",
+               "{n} has a 'present' for {m}. It's a beetle. In {m}'s pocket. Surprise!",
+               "{n} lets {m} in on {their} next prank. That's a big deal. {m} is a partner in crime now.",
+               "{n} sneaks up behind {m}... and just gives {m} a big hug. Gotcha."],
+    ),
+    "cuddlebug": dict(
+        label="Clingy little cuddlebug",
+        desc="Wants hugs. Needs hugs. Will climb into any lap available. Will climb into some that aren't.",
+        hunger=1.0, boredom=1.4, tiredness=0.9,
+        food="berries", game="tag", skill="swimming",
+        food_line="{n} eats the marsh-berries sitting in {m}'s lap, of course, where food tastes best.",
+        game_line="{n} plays tail-tag, but whenever {they} tags someone, {they} turns it into a hug.",
+        skill_line="{n} only agrees to swim if someone holds {their} claws. Then {they} swims beautifully. Still holding claws.",
+        idle=[
+            "{n} hugged a tree. Then a basket. Then a very surprised Tree-Minder.",
+            "{n} is following people around with {their} arms up, waiting.",
+            "{n} fell asleep wrapped around someone's arm, and they've been stuck there for an hour.",
+            "{n} found an empty lap and climbed in. The lap's owner has accepted this.",
+            "{n} gave every hatchling in the nursery a hug, then started over from the beginning.",
+            "{n} is hugging a pillow and pretending it's a person.",
+            "{n} gave a frog a very gentle hug. The frog seemed... fine with it?",
+            "{n} wrapped {their} tail around someone's leg and simply refuses to let go.",
+        ],
+        hints=["It always rolls itself right up against the egg beside it, so they're touching.",
+               "It wobbles happily whenever someone picks it up, and goes still when they put it down."],
+        explore={
+            "river": "{n} rode on {m}'s back the whole way to the river shallows, then hugged a smooth rock for a while.",
+            "ruins": "{n} held onto {m}'s tail through the whole old ruins, and gave every statue a hug on the way.",
+            "reeds": "{n} insisted on holding {m}'s claw through the tall reeds the entire time. The entire time.",
+            "grove": "{n} hugged the Hist. The Hist, somehow, seemed to hug back.",
+            "feast": "{n} hugged every single person at the feast. Some of them twice.",
+        },
+        greet=["{n} wants to hug {m}, but isn't quite sure yet. {They} hugs {m}'s shadow instead.",
+               "{n} gives {m} a quick little hug and runs away giggling.",
+               "{n} launches into {m}'s arms for a big hug and doesn't let go for a long time.",
+               "{n} wraps {them}self around {m}'s arm like a scaly little bracelet.",
+               "{n} climbs into {m}'s arms, hugs {m} tight, and says this is {their} favorite place in the whole world."],
+    ),
+    "collector": dict(
+        label="Tiny treasure-hoarder",
+        desc="Collects anything shiny, smooth, round or interesting. Has a secret stash somewhere.",
+        hunger=1.0, boredom=1.0, tiredness=1.0,
+        food="beetles", game="hide", skill="hunting",
+        food_line="{n} eats the beetles and keeps the shiniest shell for {their} collection.",
+        game_line="{n} hides in the same place every time: right next to {their} secret treasure stash.",
+        skill_line="{n} 'hunts' a practice grub, but gets distracted by a shiny pebble halfway there. Still counts.",
+        idle=[
+            "{n} found a shiny button somewhere and won't tell anyone where.",
+            "{n} is counting {their} treasures. {They} has counted them nine times today.",
+            "{n} traded a pebble for a slightly shinier pebble and is thrilled with the deal.",
+            "{n} has a new secret stash. It's under a basket. Everyone knows. Nobody says anything.",
+            "{n} is polishing a snail shell with {their} tail until it gleams.",
+            "{n} found a coin, a bead and a key, and has no idea what the key opens. Yet.",
+            "{n} is showing off {their} favorite treasure today. It's a very ordinary rock. {They} loves it.",
+            "{n} tried to add the moon to {their} collection. It didn't fit in the basket.",
+        ],
+        hints=["Shiny things keep turning up next to it. Nobody knows how.",
+               "When someone wears anything shiny near it, it rocks toward them."],
+        explore={
+            "river": "{n} came home from the river shallows with {their} cheeks full of pretty pebbles, just in case.",
+            "ruins": "{n} thought the old ruins were the best treasure hunt ever, and checked every single crack.",
+            "reeds": "{n} found three feathers, a shell and a bead in the reeds, and is now planning {their} next trip.",
+            "grove": "{n} collected the prettiest fallen Hist leaves and pressed them flat, very carefully.",
+            "feast": "{n} came home from the feast with {their} arms full of shiny festival bits. Every pocket. Every claw.",
+        },
+        greet=["{n} looks at {m} carefully, mostly to see if {m} is wearing anything shiny.",
+               "{n} shows {m} {their} newest shiny pebble. Only for a second, though.",
+               "{n} lets {m} hold one of {their} treasures. Carefully. And only for a little while.",
+               "{n} shows {m} the way to {their} secret treasure stash. Hardly anyone gets to see it.",
+               "{n} tells {m} that {m} is the best treasure {they} has ever found."],
+    ),
+}
+
+_TIERS = ["new", "Familiar Face", "Trusted Scale", "Root-Friend", "Heart-Kin"]
+for _key, _p in NEW_PERSONALITIES.items():
+    PERSONALITIES[_key] = {k: _p[k] for k in ("label", "desc", "hunger", "boredom", "tiredness", "food", "game",
+                                              "skill", "food_line", "game_line", "skill_line", "idle")}
+    EGG_HINTS[_key] = _p["hints"]
+    for _place, _line in _p["explore"].items():
+        EXPLORE_PLACES[_place]["flavor"][_key] = _line
+    for _tier, _line in zip(_TIERS, _p["greet"]):
+        GREET_OPENERS[_tier][_key] = [_line]
+SHY_PERSONALITIES = ("dreamer", "scaredy")   # may hide from people they don't know well yet
+
+
 # ---------------------------------------------------------------- database
 db = sqlite3.connect(DB_PATH)
 db.row_factory = sqlite3.Row
@@ -1203,7 +1550,7 @@ async def feed(inter: discord.Interaction, hatchling: str, food: app_commands.Ch
     grew = add_care(key, 2, inter.user.display_name)
     line = p["food_line"] if liked else random.choice(GENERIC_FOOD_LINES)
     msg = (parent_line("feed", row, inter.user) or
-           f"🍖 {inter.user.display_name} offers {food.name.lower()}.\n{fmt(line, row)}")
+           f"🍖 {inter.user.display_name} offers {food.name.lower()}.\n{fmt(line, row, inter.user.display_name)}")
     if liked:
         msg += "\n*(That's a favorite!)*"
     await inter.response.send_message(msg + grew + bonded)
@@ -1230,7 +1577,7 @@ async def play(inter: discord.Interaction, hatchling: str, game: app_commands.Ch
     grew = add_care(key, 2, inter.user.display_name)
     line = p["game_line"] if liked else "{n} chirps and plays along happily."
     msg = (parent_line("play", row, inter.user) or
-           f"🎲 {inter.user.display_name} starts a game: {label.lower()}.\n{fmt(line, row)}")
+           f"🎲 {inter.user.display_name} starts a game: {label.lower()}.\n{fmt(line, row, inter.user.display_name)}")
     if liked:
         msg += "\n*(That's a favorite!)*"
     await inter.response.send_message(msg + grew + bonded)
@@ -1278,7 +1625,7 @@ async def teach(inter: discord.Interaction, hatchling: str, skill: app_commands.
     grew = add_care(key, 3, inter.user.display_name)
     line = p["skill_line"] if favorite else "{n} tries very hard and gets a little better."
     msg = (parent_line("teach", row, inter.user) or
-           f"📜 {inter.user.display_name} teaches {skill.name.lower()}.\n{fmt(line, row)}")
+           f"📜 {inter.user.display_name} teaches {skill.name.lower()}.\n{fmt(line, row, inter.user.display_name)}")
     await inter.response.send_message(f"{msg} (+{gained} {skill.name})" + grew + bonded)
 
 
@@ -1298,7 +1645,7 @@ async def cuddle(inter: discord.Interaction, hatchling: str):
             (parent_line("cuddle_asleep", row, inter.user) or
              fmt("🤍 {m} curls up next to sleeping {n}. {They} snuggles closer without waking.", row, me))
             + bonded)
-    shy = info(row)["personality"] == "dreamer" and not parent_role(inter.user.id, key)
+    shy = info(row)["personality"] in SHY_PERSONALITIES and not parent_role(inter.user.id, key)
     if shy and bond_of(inter.user.id, key) < 6 and random.random() < 0.5:
         bonded = add_bond(inter.user, key, 1)
         return await inter.response.send_message(
